@@ -1,562 +1,269 @@
-# 🎓 UniAlign — Algorithmic University Seating & Room Allocation System
+# 🎓 UNIALIGN AI — Complete College Examination Seating & Invigilation Management System
 
-> An intelligent university exam seating arrangement system powered by a local constraint-satisfaction engine and a **Node.js + SQLite** backend. It places 900+ students across 36 exam rooms while preventing academic malpractice.
+> An enterprise-grade, role-based university examination seating allocation, invigilation, and QR verification platform powered by a **Graph-Based Greedy Constraint-Satisfaction Engine**, a persistent **Node.js + Express + SQLite** backend, a standalone mobile **Invigilator QR Slip Scanner**, and optional **Google Gemini AI** diagnostic intelligence.
 
 ---
 
 ## 📑 Table of Contents
 
-- [Overview](#overview)
-- [Key Features](#key-features)
-- [Project Architecture](#project-architecture)
-- [File Structure](#file-structure)
-- [Tech Stack](#tech-stack)
-- [Getting Started](#getting-started)
-- [Backend API Reference](#backend-api-reference)
-- [Database Schema](#database-schema)
-- [Detailed Module Breakdown](#detailed-module-breakdown)
-  - [Backend — Server Layer](#1-backend--server-layer)
-  - [Local Allocator Engine — `allocator.js`](#2-local-allocator-engine--allocatorjs)
-  - [File Parser — `fileParser.js`](#4-file-parser--fileparserjs)
-  - [Application Controller — `app.js`](#5-application-controller--appjs)
-  - [User Interface — `index.html`](#6-user-interface--indexhtml)
-  - [Design System — `style.css`](#7-design-system--stylecss)
-- [Algorithm Deep Dive](#algorithm-deep-dive)
-- [Export System](#export-system)
-- [Sorting Techniques](#sorting-techniques)
-- [Student Info Tooltip & Modal](#student-info-tooltip--modal)
-- [Screenshots Walkthrough](#screenshots-walkthrough)
-- [Contributors](#contributors)
-- [License](#license)
+- [1. Executive Overview](#1-executive-overview)
+- [2. Complete Technology Stack & How It Works](#2-complete-technology-stack--how-it-works)
+- [3. Project Folder Structure](#3-project-folder-structure)
+- [4. Role-Based Access Control (RBAC) & Custom Account Approval](#4-role-based-access-control-rbac--custom-account-approval)
+- [5. Morning Examination Infrastructure (69 Rooms / 3,612 Seats)](#5-morning-examination-infrastructure-69-rooms--3612-seats)
+- [6. Student Cohort (3,500 Students, Course-Wise)](#6-student-cohort-3500-students-course-wise)
+- [7. Core Features & Algorithms](#7-core-features--algorithms)
+- [8. Standalone Invigilator QR Slip Scanner (`/scanner`)](#8-standalone-invigilator-qr-slip-scanner-scanner)
+- [9. Database Schema & Persistence](#9-database-schema--persistence)
+- [10. Installation, Configuration (`.env`) & Startup](#10-installation-configuration-env--startup)
+- [11. Automated Test Suite (16/16 Passing)](#11-automated-test-suite-1616-passing)
+- [12. Complete REST API Reference](#12-complete-rest-api-reference)
 
 ---
 
-## Overview
+## 1. Executive Overview
 
-**UniAlign** is a full-stack web application designed for universities and educational institutions to automate the exam seating arrangement process. The system stores 900 students, 4 courses, and 36 rooms in a persistent **SQLite database**, allocates students using a local constraint-satisfaction greedy algorithm, and provides rich visualization, drag-and-drop seat swapping, multi-format export (PDF, Excel, CSV), and a premium dark glassmorphism UI.
+**UNIALIGN AI** digitizes end-to-end university examination logistics—from campus infrastructure modeling and course-wise student management to anti-copying seating allocation, printable QR desk slips, live mobile verification, and attendance tracking.
 
-### The Problem It Solves
-
-Manual exam seating arrangement is:
-- **Time-consuming** — Coordinators spend hours assigning hundreds of students to seats
-- **Error-prone** — Adjacent students taking the same exam can copy from each other
-- **Hard to document** — Paper-based records are difficult to share and archive
-- **Non-persistent** — Arrangements are lost and must be redone every exam cycle
-
-UniAlign automates all of this with a persistent backend and deterministic optimization.
+### Key Problems Solved
+1. **Zero Same-Course Adjacency (Anti-Copying):** Enforces a strict hard constraint so students from the same course never sit adjacent to one another on 1-, 2-, or 3-seater benches, rows, or columns.
+2. **Scale & Speed:** Allocates **3,500 students** across **69 rooms (3,612 seats)** in **< 200 ms** with an independent 100% post-allocation validator.
+3. **Strict Role-Based Security:** Enforces HMAC-SHA256 session tokens and role permissions across both the UI and REST API for **Super Admin, PVC, Dean, COE, and Invigilators**, plus live Super Admin approval popups for custom signups.
+4. **Live Invigilation & Attendance:** Equips hall invigilators with a mobile-responsive camera QR scanner (`/scanner`) to verify slips, detect seat mismatches, and mark attendance in real time.
 
 ---
 
-## Key Features
+## 2. Complete Technology Stack & How It Works
 
-| Feature | Description |
-|---------|-------------|
-| Allocation Engine | Local constraint-satisfaction algorithm for intelligent seating |
-| 💾 **SQLite Database** | Persistent backend — students, rooms, courses, and allocations survive server restarts |
-| 🔌 **REST API** | Full CRUD API for students, courses, rooms, and allocations |
-| 📊 **Dashboard** | Real-time metrics showing total students, active exams, available rooms, and optimization score |
-| 🗺️ **Room Visualization** | Interactive grid-based seat map with color-coded course badges and 2D matrix display |
-| 🔄 **8 Sorting Modes** | Sort by name, roll number, ERP ID, or group by course (ascending/descending) |
-| 🔀 **Drag-to-Swap** | Toggle drag mode to rearrange students between seats with real-time visual feedback |
-| 🔍 **Student Directory** | Searchable, filterable, sortable table of all 900+ students with allocation info |
-| 💬 **Hover Tooltip** | Rich popup showing full student profile when hovering over any occupied desk |
-| 📋 **Click Modal** | Detailed student information modal on clicking any desk or table row |
-| 📄 **PDF Export** | Export single room, all rooms, or student directory as professional styled PDFs |
-| 📗 **Excel Export** | Export room allocations and student directory as `.xlsx` files with summary sheets |
-| 📝 **CSV Export** | Export structured CSV files for spreadsheet and data analysis tools |
-| 🖨️ **Print Chart** | Clean 2D matrix print layout without row/column labels, showing grid dimensions |
-| 📂 **File Upload** | Drag-and-drop CSV/JSON upload for custom student and room data (syncs to database) |
-| 🔐 **Login System** | Secure login overlay with animated UI on application startup |
-| 🎨 **Glassmorphism UI** | Premium dark theme with animated gradients, glass panels, and micro-animations |
-| 🏠 **Landing Page** | Animated metrics, feature cards, and upload zones on the home page |
-| 👥 **Contributors Footer** | Team credits displayed in the application footer |
+| Layer | Technologies Used | How It Works in UniAlign |
+| :--- | :--- | :--- |
+| **Frontend Portal** | HTML5, CSS3 (Glassmorphism + `@media print`), Vanilla ES6+ Modules (`js/app.js`, `js/allocator.js`, `js/fileParser.js`) | Single-Page Application (SPA) served directly by Express on port `5000`. Dynamically adapts sidebar menus, dashboards, and action buttons based on the authenticated user's role. |
+| **Data Visualization & Exports** | Chart.js, Lucide Icons, SheetJS (`xlsx`), jsPDF + AutoTable, `qrcode-generator` | Renders live occupancy/course charts, exports `.xlsx` & `.pdf` room plans and attendance registers, and generates scannable `UNIALIGN-VERIFY:...` QR codes on student slips. |
+| **Mobile QR Scanner** | Standalone `scanner.html`, `html5-qrcode@2.3.8`, Web Audio API | Responsive mobile-first web app (`/scanner`) using rear-camera barcode decoding + manual/USB scanner input to verify slips via `GET /api/verify-slip` and mark attendance. |
+| **Backend Server** | Node.js, Express `^4.21.0`, `cors ^2.8.5`, Native `.env` Parser | Unified HTTP + REST API server (`server/app.js`) with CORS preflight handling, static asset hosting, and role-protected API routes. |
+| **Authentication & Security** | Node `crypto` (Salted SHA-256 + HMAC-SHA256 Tokens) | Passwords are stored as salted SHA-256 hashes. Login issues a 24-hour HMAC-signed Bearer token verified by `requireAuth` and `requireRoles(...)` middleware, with instant token revocation on logout. |
+| **Allocation Engine** | Custom Graph-Based Greedy Constraint Solver (`server/allocatorEngine.js`) | Models every physical seat as a graph node with intra-bench and inter-bench edges, places students via multi-course interleaving and bounded retries, and validates 100% of placements. |
+| **Database Layer** | SQLite via `sql.js ^1.11.0` (`server/unialign.db`) | In-memory SQLite engine with automatic disk persistence (`saveToDisk()`), schema migrations (`ensureColumn`), and atomic audit logging. |
+| **AI Diagnostics** | Google Gemini REST API (`gemini-2.5-flash`) + Local Expert Rule Engine (`server/aiService.js`) | Explains constraint satisfaction and recommends room combinations using Gemini when `GEMINI_API_KEY` is provided, seamlessly falling back to a zero-dependency local engine offline. |
+| **Testing** | Node.js `assert` Test Runner (`tests/test_allocation_system.js`) | 16 automated unit and integration tests covering infrastructure CRUD, sorting, conflicts, hard adjacency, RBAC auth, attendance, and persistence. |
 
 ---
 
-## Project Architecture
+## 3. Project Folder Structure
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                     PRESENTATION LAYER                           │
-│  ┌──────────────┐  ┌──────────────┐  ┌───────────────────┐      │
-│  │  index.html   │  │  style.css   │  │  CDN Libraries    │      │
-│  │  (Structure)  │  │  (Design)    │  │  Lucide, Chart.js │      │
-│  │              │  │              │  │  jsPDF, SheetJS   │      │
-│  └──────────────┘  └──────────────┘  └───────────────────┘      │
-├─────────────────────────────────────────────────────────────────┤
-│                     APPLICATION LAYER                             │
-│  ┌──────────────────────────────────────────────────────────┐    │
-│  │                      js/app.js                           │    │
-│  │  • View Router & Navigation     • Drag-to-Swap Manager  │    │
-│  │  • API Data Fetching            • Room Grid Renderer     │    │
-│  │  • Event Handlers               • PDF/Excel/CSV Export   │    │
-│  │  • Tooltip & Modal Manager      • Student Directory      │    │
-│  └──────────────────────────────────────────────────────────┘    │
-├─────────────────────────────────────────────────────────────────┤
-│                     BUSINESS LOGIC LAYER                         │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────────┐       │
-│  │ algorithm     │  │ API client   │  │  with validation │       │
-│  └──────────────┘  └──────────────┘  └──────────────────┘       │
-├─────────────────────────────────────────────────────────────────┤
-│                     BACKEND LAYER                                 │
-│  ┌──────────────────────────────────────────────────────────┐    │
-│  │              server/app.js (Express.js)                   │    │
-│  │  • REST API (15+ endpoints)     • Static file serving    │    │
-│  │  • CORS middleware              • JSON body parsing      │    │
-│  ├──────────────────────────────────────────────────────────┤    │
-│  │              server/database.js (SQLite via sql.js)       │    │
-│  │  • Schema management            • CRUD helpers           │    │
-│  │  • Auto-seeding (900 students)  • Disk persistence       │    │
-│  │  • Transaction support          • Filtered queries       │    │
-│  └──────────────────────────────────────────────────────────┘    │
-│  ┌──────────────────────────────────────────────────────────┐    │
-│  │              server/unialign.db (SQLite Database)          │    │
-│  │  Tables: courses, students, rooms, allocations,           │    │
-│  │          allocation_assignments                            │    │
-│  └──────────────────────────────────────────────────────────┘    │
-└─────────────────────────────────────────────────────────────────┘
-```
-
----
-
-## File Structure
-
-```
+```text
 seating-allocation-system/
-│
-├── index.html                  # Main HTML — all views, modals, login overlay
-├── style.css                   # Complete CSS design system (2600+ lines)
-├── README.md                   # This file
-│
+├── index.html                   # Main SPA Portal (Login, Dashboards, Exams, 2D Plan, Reports)
+├── scanner.html                 # Standalone Mobile Invigilator QR Slip Scanner Web App
+├── style.css                    # Responsive Glassmorphic Theme + Multi-Page @media print Rules
+├── package.json                 # Root npm scripts (start, dev, test)
+├── .env / .env.example          # Environment config (PORT, GEMINI_API_KEY, GEMINI_MODEL)
+├── vercel.json                  # Optional Vercel serverless routing configuration
+├── api/
+│   └── index.js                 # Serverless wrapper exporting server/app.js
 ├── js/
-│   ├── app.js                  # Application controller — all UI logic & exports
-│   ├── allocator.js            # Local AI allocation algorithm (constraint-satisfaction)
-│   └── fileParser.js           # CSV/JSON file parser with validation
-│
-└── server/
-    ├── app.js                  # Express.js REST API server
-    ├── database.js             # SQLite database (schema, seed, CRUD)
-    ├── package.json            # npm dependencies
-    ├── package-lock.json       # Dependency lock file
-    ├── node_modules/           # Installed packages
-    └── unialign.db             # SQLite database file (auto-generated)
+│   ├── app.js                   # SPA Router, RBAC UI Guard, Approval Popup, Print Chart & Reports
+│   ├── allocator.js             # Client-side preview allocator
+│   └── fileParser.js            # Excel (.xlsx) & CSV roster parser with row validation
+├── server/
+│   ├── app.js                   # Express server, HMAC session auth, RBAC middleware & REST API
+│   ├── database.js              # SQLite persistence, migrations, 7 RBAC users, 3,500 students
+│   ├── allocatorEngine.js       # Graph adjacency solver & independent 100% post-validator
+│   ├── aiService.js             # Gemini AI integration + offline rule fallback
+│   ├── unialign.db              # Persistent SQLite database file
+│   └── package.json             # Backend dependencies (express, cors, sql.js)
+└── tests/
+    └── test_allocation_system.js # Comprehensive 16-test automated suite
 ```
 
-| File | Role |
-|------|------|
-| `index.html` | Structure — all views, modals, login overlay, footer |
-| `style.css` | Full design system — dark glassmorphism theme, animations, responsive |
-| `js/app.js` | Frontend logic — data fetching from API, rendering, events, exports |
-| `js/allocator.js` | Local constraint-satisfaction greedy allocation algorithm |
-| `js/fileParser.js` | CSV/JSON file parser with field normalization and validation |
-| `server/app.js` | Express server — 15+ REST API endpoints + static file hosting |
-| `server/database.js` | SQLite module — schema, seed data (900 students, 36 rooms), queries |
-| `server/unialign.db` | Persistent SQLite database (auto-created on first run) |
+---
+
+## 4. Role-Based Access Control (RBAC) & Custom Account Approval
+
+### 7 Predefined Accounts
+
+| Role | Username | Password | Role Key | Access Scope |
+| :--- | :--- | :--- | :--- | :--- |
+| **Super Admin** | `admin` | `superadmin` | `superadmin` | **Full Unrestricted Access** — create, edit, and delete anything (buildings, rooms, exams, students, users, settings, audit logs) |
+| **PVC** | `pvcuni` | `pvcuniv` | `pvc` | **Full Unrestricted Access** — identical to Super Admin |
+| **Dean** | `deanuni` | `deanuniv` | `dean` | **Full Unrestricted Access** — identical to Super Admin |
+| **COE** | `coeuni` | `coeuniv` | `coe` | **Exam Management** — create/edit/schedule/publish exams, run/reassign/lock allocations, export reports, manage attendance |
+| **Invigilator 1** | `Inv1` | `invg1` | `invigilator` | **Restricted** — view assigned exams/instructions, rooms, seating plans, student lists, slips & mark attendance |
+| **Invigilator 2** | `Inv2` | `invg2` | `invigilator` | **Restricted** (same as Invigilator 1) |
+| **Invigilator 3** | `Inv3` | `invg3` | `invigilator` | **Restricted** (same as Invigilator 1) |
+
+### Custom Signup & Super Admin Live Approval Popup
+1. Any new custom account created via **Create Account** on the login page is stored with `approval_status = 'pending'`.
+2. When that user attempts to sign in, the backend logs `LOGIN_APPROVAL_REQUESTED` and returns `403` (`pendingApproval: true`).
+3. Logged-in **Super Admin / PVC / Dean** users automatically receive a **live popup modal** (`#access-request-modal`) displaying the applicant's Name, Username, Email, and Timestamp.
+4. Super Admin can **Allow & Grant Role** (choosing `Invigilator`, `COE`, `Dean`, `PVC`, or `Super Admin`) or **Deny Access**. All decisions and assigned permissions are logged in the **Security Audit Trail** and visible in **System Settings → User Accounts**.
 
 ---
 
-## Tech Stack
+## 5. Morning Examination Infrastructure (69 Rooms / 3,612 Seats)
 
-| Layer | Technology | Purpose |
-|-------|-----------|---------|
-| **Backend** | Node.js v24 + Express.js | REST API server |
-| **Database** | SQLite (via sql.js) | Persistent data storage |
-| **Frontend** | HTML5 + Vanilla JavaScript (ES6+) | UI structure & logic |
-| **Styling** | Vanilla CSS3 | Custom properties, glassmorphism, animations |
-| **Typography** | Google Fonts (Outfit) | Modern, clean typeface |
-| **Icons** | Lucide Icons | Lightweight SVG icon library |
-| **Charts** | Chart.js | Dashboard visualizations |
-| **PDF** | jsPDF + AutoTable | Client-side PDF generation |
-| **Excel** | SheetJS (xlsx) | Client-side Excel file generation |
-| **CORS** | cors (npm) | Cross-origin API access |
+| Building | Code | Rooms | Floor Breakdown & Bench Layouts | Seating Capacity |
+| :--- | :--- | :---: | :--- | :---: |
+| **Building 1** | `BLD-1` | **26** | **GF:** 10 (5×5×2=50) • **FF:** 8 (7×4×2=56) • **SF:** 8 (6×5×2=60) | **1,428** |
+| **Building 4 (CB)** | `BLD-4` | **5** | **FF:** 2 (7×6×2=84) • **SF:** 2 (7×6×2=84) • **TF:** 1 (7×5×3=105) | **441** |
+| **Building 5** | `BLD-5` | **36** | **GF:** 11 (7×3×2=42) • **FF:** 10 (7×3×2=42) • **SF:** 3 (5×3×3=45) • **TF:** 12 (5×5×2=50) | **1,617** |
+| **Building 10 (DBMCPS)** | `BLD-10` | **2** | **TF:** 2 (7×3×3=63) | **126** |
+| **Total** | — | **69** | — | **3,612** |
+
+* **Unrestricted Admin Control:** Super Admin, PVC, and Dean can edit or delete any building, classroom, or published examination without semester/allocation lockouts.
 
 ---
 
-## 🚀 Quick Start Guide
+## 6. Student Cohort (3,500 Students, Course-Wise)
 
-When demonstrating or running this project for the first time, follow these exact steps to start the application:
+The system manages **3,500 students** distributed across **7 courses**, with clickable course-wise filter chips (`#course-summary-bar`), course dropdown counts, and **Group by Course** sorting:
 
-1. **Install Dependencies** (Only needed once)
-   ```bash
-   npm run install:server
-   ```
-
-2. **Start the Backend Server** (Required every time)
-   ```bash
-   npm start
-   ```
-   *This will start the Node.js API and the SQLite database.*
-
-3. **Open the Application**
-   - Once the server is running, open your web browser and go to:
-   - 👉 **[http://localhost:5000](http://localhost:5000)**
-
-> [!IMPORTANT]  
-> **Do not open `index.html` directly from your file explorer.** The application requires the backend server to be running in order to fetch the student and room data from the database.
+| Course | Code | Department | Students |
+| :--- | :--- | :--- | :---: |
+| **B.Tech CSE** | `BTCSE` | Computer Science & Engineering | **700** |
+| **BBA** | `BBA` | Business Administration | **500** |
+| **B.Com** | `BCOM` | Commerce | **500** |
+| **BCA** | `BCA` | Computer Applications | **500** |
+| **B.Sc** | `BSC` | Applied Sciences | **450** |
+| **MBA** | `MBA` | Management Studies | **450** |
+| **MCA** | `MCA` | Computer Applications PG | **400** |
+| **Total** | — | **7 Courses** | **3,500** |
 
 ---
 
-## Getting Started
+## 7. Core Features & Algorithms
+
+1. **Graph-Based Greedy Constraint Solver:**
+   * Models intra-bench (`S1`–`S2`–`S3`) and inter-bench (horizontal across rows without aisle, vertical front-to-back) adjacency.
+   * Ensures **0 same-course neighbors**; verified by an independent post-validator before persisting to SQLite.
+   * Preserves manually locked/pinned seats during re-allocation.
+2. **Interactive 2D Seating Plan & Pulse Search:**
+   * Visualizes benches as 1-, 2-, or 3-seat units, supports drag-and-drop / manual seat reassignment, and highlights searched students with a glowing pulse animation.
+3. **Print Chart & Printable QR Slips:**
+   * **Print Chart** populates `#print-container` with the room's full 2D bench matrix and uses `@media print` rules for clean multi-page printing.
+   * **Reports & Slips** generates printable student desk cards with `UNIALIGN-VERIFY:<studentId>:<erpId>:<seatCode>:<examDate>` QR codes, PDF room plans, Excel workbooks, and invigilator attendance sheets.
+4. **Live Attendance & Audit Trail:**
+   * Room-wise attendance initialization, individual/bulk marking (`Present`, `Absent`, `Not Marked`), and chronological security audit logs.
+
+---
+
+## 8. Standalone Invigilator QR Slip Scanner (`/scanner`)
+
+Available at **`http://localhost:5000/scanner`** (or `/scanner.html`):
+* **Camera QR Decoding:** Supports mobile rear cameras (`facingMode: "environment"`), camera switching, cooldown debounce, and audio beep feedback.
+* **Manual / Handheld Scanner Input:** Accepts `UNIALIGN-VERIFY:...` payloads, ERP IDs, or Roll Numbers, plus a **⚡ Test Sample Scan** button.
+* **Anti-Tamper Verification:** Cross-checks the scanned QR `seatCode` against the live SQLite assignment (`VERIFIED`, `SEAT MISMATCH`, or `UNALLOCATED`) and provides one-tap **✓ Present** / **✕ Absent** buttons.
+* **Mobile HTTPS Access:** Because mobile browsers require HTTPS for camera access, run an SSH tunnel alongside the server:
+  ```powershell
+  ssh -o StrictHostKeyChecking=no -R 80:127.0.0.1:5000 nokey@localhost.run
+  ```
+  Then open `https://<generated-domain>.lhr.life/scanner` on your phone.
+
+---
+
+## 9. Database Schema & Persistence
+
+```mermaid
+erDiagram
+    BUILDINGS ||--o{ ROOMS : houses
+    ROOMS ||--o{ SEATS : contains
+    COURSES ||--o{ STUDENTS : enrolled
+    EXAMINATIONS ||--o{ EXAMINATION_ROOMS : assigns
+    EXAMINATIONS ||--o{ EXAMINATION_STUDENTS : candidates
+    EXAMINATIONS ||--o{ ALLOCATIONS : produces
+    ALLOCATIONS ||--o{ ALLOCATION_ASSIGNMENTS : places
+    STUDENTS ||--o{ ALLOCATION_ASSIGNMENTS : assigned_to
+    SEATS ||--o{ ALLOCATION_ASSIGNMENTS : occupies
+    EXAMINATIONS ||--o{ ATTENDANCE : tracks
+    USERS ||--o{ AUDIT_LOGS : performs
+```
+
+---
+
+## 10. Installation, Configuration (`.env`) & Startup
 
 ### Prerequisites
+- **Node.js** (v18+ / v20+ / v24+) and **npm**
 
-- **Node.js** v18+ (check: `node --version`)
-- **npm** v8+ (bundled with Node.js)
-- A modern web browser (Chrome 90+, Firefox 88+, Edge 90+)
-
-### Server Startup Output
-
-When you run `npm start`, you should see the following in your terminal:
-
-```
-╔══════════════════════════════════════════════╗
-║     🎓 UniAlign — Backend Server            ║
-╠══════════════════════════════════════════════╣
-║  🌐 Frontend:  http://localhost:5000          ║
-║  🔌 API:       http://localhost:5000/api      ║
-║  💾 Database:  SQLite (server/unialign.db)   ║
-╚══════════════════════════════════════════════╝
+### Install Dependencies (First Time)
+```powershell
+cd "c:\Users\asus\Downloads\seating-allocation-system modified\seating-allocation-system"
+cd server
+npm install
+cd ..
 ```
 
-### Usage Workflow
+### Environment Variables (`.env`)
+| Variable | Description | Default |
+| :--- | :--- | :--- |
+| `PORT` | Unified web & REST API port | `5000` |
+| `NODE_ENV` | Runtime mode | `development` |
+| `GEMINI_API_KEY` | Optional Google Gemini API key | `""` (uses offline expert engine) |
+| `GEMINI_MODEL` | Gemini model identifier | `gemini-2.5-flash` |
 
-1. **Start the server** → run `npm start` in your terminal
-2. **Open the app** → Navigate to `http://localhost:5000` in your browser
-3. **Login** → Enter credentials on the login page
-4. **Home Page** → View animated stats (900 students, 100% accuracy, etc.)
-5. **Upload Data** (optional) → Drag & drop CSV/JSON files for custom students/rooms
-6. **Dashboard** → View metrics (Total Students, Active Exams, Available Rooms)
-7. **Run Local Optimization** → Click the button to allocate all students to rooms
-8. **Room Allocation** → Select a room, visualize the 5×5 seating matrix
-9. **Hover/Click seats** → View student profiles in tooltip/modal
-10. **Sort** → Change sorting mode (alphabetical, roll number, course, etc.)
-11. **Drag to Swap** → Toggle drag mode to rearrange students between seats
-12. **Export** → Download as PDF, Excel (.xlsx), or CSV
-13. **Print Chart** → Print a clean 2D matrix layout
-14. **Student Directory** → Browse, search, filter, and export all students
-
----
-
-## Backend API Reference
-
-All endpoints are prefixed with `/api`.
-
-### Health & Stats
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/health` | Server health check |
-| `GET` | `/api/stats` | Returns `{ students, courses, rooms }` counts |
-
-### Courses
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/courses` | List all courses |
-| `POST` | `/api/courses` | Add a course `{ id, name, colorClass, department, code, count }` |
-| `POST` | `/api/courses/bulk` | Bulk import `{ courses: [...] }` |
-| `DELETE` | `/api/courses/:id` | Delete a course by ID |
-
-### Students
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/students` | List all students. Supports `?course=` and `?search=` query params |
-| `POST` | `/api/students` | Add a student |
-| `POST` | `/api/students/bulk` | Bulk import `{ students: [...], clearExisting: bool }` |
-| `DELETE` | `/api/students/:id` | Delete a student by ID |
-
-### Rooms
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/rooms` | List all rooms |
-| `POST` | `/api/rooms` | Add a room `{ id, name, rows, cols }` |
-| `POST` | `/api/rooms/bulk` | Bulk import `{ rooms: [...], clearExisting: bool }` |
-| `DELETE` | `/api/rooms/:id` | Delete a room by ID |
-
-### Allocations
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/api/allocations` | Save allocation `{ totalPlaced, totalStudents, assignments: [...] }` |
-| `GET` | `/api/allocations/latest` | Get the most recent allocation result |
-
----
-
-## Database Schema
-
-The SQLite database (`server/unialign.db`) contains 5 tables:
-
-```sql
-courses (id, name, color_class, department, code, count)
-students (id, name, roll_number, erp_id, exam_id, department, semester, email)
-rooms (id, name, building, floor, rows, cols)
-allocations (id, created_at, total_placed, total_students)
-allocation_assignments (id, allocation_id, student_id, room_id, seat_row, seat_col)
+### Start the Server
+```powershell
+npm start
+# or: node server/app.js
 ```
-
-### Default Seed Data
-
-| Entity | Count | Details |
-|--------|-------|---------|
-| **Courses** | 4 | BBA (250), B.Com (250), BCA (150), B.Tech CSE (250) |
-| **Students** | 900 | Generated with realistic Indian names, roll numbers, ERP IDs |
-| **Rooms** | 36 | 4 Buildings × 3 Floors × 3 Rooms, each 5×5 (25 seats) |
-| **Total Capacity** | 900 seats | 36 rooms × 25 seats = 900 (100% utilization possible) |
+Open **`http://localhost:5000`** in your browser.
+> [!NOTE]
+> Always access the app via `http://localhost:5000` (not VS Code's static Live Server on port `5500`) so the Express server handles both the UI and `/api/*` endpoints.
 
 ---
 
-## Detailed Module Breakdown
+## 11. Automated Test Suite (16/16 Passing)
 
-### 1. Backend — Server Layer
+Run `npm test` (`node tests/test_allocation_system.js`):
 
-#### `server/app.js` — Express REST API
-
-- Serves the frontend as static files from the parent directory
-- Exposes 15+ REST API endpoints for full CRUD operations
-- JSON body parsing with 50MB limit (for bulk imports)
-- CORS enabled for development flexibility
-- Graceful shutdown with database save on `SIGINT`/`SIGTERM`
-
-#### `server/database.js` — SQLite Database
-
-- Uses **sql.js** (pure JavaScript SQLite — no native dependencies required)
-- Auto-creates `unialign.db` on first run and seeds with default data
-- Persists to disk after every write operation
-- Prepared statements for efficient bulk inserts (900 students in milliseconds)
-- Filtered query support (search by name, roll number, ERP ID, email)
+| Suite | Coverage | Result |
+| :--- | :--- | :---: |
+| **1. Physical Infrastructure CRUD** | Building CRUD, 1/2/3-seater rooms, blocked/reserved seat toggles | ✅ 3/3 PASS |
+| **2. Student Management & Sorting** | ERP ID vs Roll Number uniqueness, deterministic Name/ERP/Roll sorting | ✅ 2/2 PASS |
+| **3. Examination Sessions** | Overlapping date & session room conflict detection | ✅ 1/1 PASS |
+| **4. Seating Graph & Constraints** | Zero same-course adjacency, shortfall detection, manual seat locks | ✅ 3/3 PASS |
+| **5. AI Offline Resilience** | Expert diagnostic fallback when offline / without API key | ✅ 1/1 PASS |
+| **6. Database Persistence** | Data persistence across SQLite reload | ✅ 1/1 PASS |
+| **7. Auth, Exams & Attendance** | All 7 RBAC accounts, signup duplicate check, exam CRUD, attendance, stats | ✅ 5/5 PASS |
 
 ---
 
-### 2. Local Allocator Engine — `allocator.js`
+## 12. Complete REST API Reference
 
-**Purpose:** Local constraint-satisfaction greedy algorithm for exam seating.
+### Authentication, Sessions & Approvals
+- `POST /api/auth/login` — Login with Username or Email + password; returns HMAC Bearer token (or `403` if pending/denied)
+- `POST /api/auth/logout` — Revoke current session token
+- `GET /api/auth/me` — Verify active session and return user profile
+- `POST /api/auth/signup` — Register custom account (`approval_status = 'pending'`)
+- `GET /api/auth/users` *(Full Admin)* — List all user accounts and approval status
+- `POST /api/auth/users` *(Full Admin)* — Create pre-approved user account
+- `GET /api/auth/access-requests` *(Full Admin)* — List pending custom login/signup requests
+- `POST /api/auth/access-requests/:userId/decision` *(Full Admin)* — Approve (`allow` + role) or `deny` a custom account
 
-#### Algorithm: Constraint-Satisfaction Greedy Allocation
+### Health & Analytics
+- `GET /api/health` — Public health check
+- `GET /api/stats` *(Auth)* — Dashboard metrics (3,500 students, 7 courses, 4 buildings, 69 rooms, 3,612 capacity)
 
-```
-Input:  List of students (with examId), List of rooms (with rows × cols)
-Output: Grid assignments per room, unallocated student list, placement score
-```
+### Infrastructure *(Reads: Auth | Writes: Full Admin)*
+- `GET /api/buildings`, `GET /api/buildings/:id`, `POST /api/buildings`, `PUT /api/buildings/:id`, `DELETE /api/buildings/:id`
+- `POST /api/infrastructure/reset-morning` — Reset infrastructure to the 69-room Morning architecture
+- `GET /api/rooms`, `GET /api/rooms/:id`, `POST /api/rooms`, `PUT /api/rooms/:id`, `DELETE /api/rooms/:id`
+- `PATCH /api/seats/:id` — Toggle `isBlocked` / `isReserved` status
 
-**Process:**
+### Students & Courses *(Reads: Auth | Writes: Full Admin)*
+- `GET /api/students`, `GET /api/students/:id`, `POST /api/students`, `PUT /api/students/:id`, `POST /api/students/bulk`, `DELETE /api/students/:id`
+- `GET /api/courses`, `POST /api/courses`, `POST /api/courses/bulk`, `DELETE /api/courses/:id`
 
-1. **Sort rooms** by capacity (descending) — fill largest rooms first
-2. **For each room**, create an empty 2D grid (`rows × cols`, initialized to `null`)
-3. **For each seat** `(row, col)`:
-   - Check candidate students against **orthogonal adjacency constraints** (top & left neighbors must have different exams)
-   - Place the first valid student, or leave seat empty if no valid candidate exists
-4. **Return** all allocations + unallocated students
+### Examinations & Allocations *(Reads: Auth | Writes: COE + Full Admin)*
+- `GET /api/examinations`, `GET /api/examinations/:id`, `POST /api/examinations`, `PUT /api/examinations/:id`, `DELETE /api/examinations/:id`
+- `POST /api/examinations/:id/conflicts`, `POST /api/examinations/:id/publish`
+- `POST /api/allocations/run`, `GET /api/allocations/latest`, `GET /api/allocations/:examId`
+- `POST /api/allocations/reassign`, `POST /api/allocations/lock`
 
-```
-            ┌─────────────┐
-            │  TOP SEAT    │
-            │ Must differ  │
-            └──────┬───────┘
-                   │
-    ┌──────────────┼──────────────┐
-    │ LEFT SEAT    │ CURRENT SEAT │
-    │ Must differ  │ (Placing     │
-    │ in exam      │  student)    │
-    └──────────────┴──────────────┘
-```
-
----
-
-### 4. File Parser — `fileParser.js`
-
-**Purpose:** Parses uploaded CSV and JSON files with flexible field normalization.
-
-- Handles CSV (with quoted fields, commas in quotes) and JSON formats
-- Auto-normalizes header names (e.g., `roll_number`, `rollNo`, `Roll Number` → `rollNumber`)
-- Validates required fields and reports row-level errors
-- Generates course metadata from unique exam IDs in uploaded data
-- Includes downloadable CSV templates for students and rooms
-
----
-
-### 5. Application Controller — `js/app.js`
-
-**Purpose:** All frontend logic — data fetching, UI rendering, events, and exports.
-
-| Component | Description |
-|-----------|-------------|
-| **API Data Loading** | `loadInitialData()` fetches courses, students, rooms from backend on startup |
-| **View Router** | CSS class toggling for Dashboard, Room Allocation, Student Directory, etc. |
-| **Room Grid Renderer** | Builds interactive desk HTML with color-coded badges |
-| **Drag-to-Swap** | Drag students between seats with visual feedback |
-| **Sorting System** | 8 sort modes for both grid and directory views |
-| **Tooltip & Modal** | Hover popups and click modals with student profiles |
-| **PDF/Excel/CSV Export** | Multi-format export with styled output |
-| **Print Chart** | Clean 2D matrix print layout showing grid dimensions |
-| **File Upload Handler** | Parses files and syncs to backend database |
-| **Login Page** | Animated login overlay with particle effects |
-| **Home Page** | Animated stat counters, feature cards, upload zones |
-
----
-
-### 6. User Interface — `index.html`
-
-**Purpose:** Semantic HTML5 structure for all views.
-
-#### Views
-
-| View | Description |
-|------|-------------|
-| **Login Overlay** | Animated login with particle effects and glassmorphism card |
-| **Home** | Landing page with animated stats, feature cards, data upload zones |
-| **Dashboard** | Metric cards + recent allocation panel + charts |
-| **Room Allocation** | Room selector, sort/search, desk grid, export buttons |
-| **Student Directory** | Searchable/filterable table with inline course pills |
-| **System Data** | Data summary with upload zones |
-| **Settings** | System settings |
-
-#### External Dependencies (CDN)
-
-| Library | Purpose |
-|---------|---------|
-| Google Fonts (Outfit) | Modern typography |
-| Lucide Icons | SVG icon library |
-| Chart.js | Dashboard charts |
-| jsPDF + AutoTable | PDF generation |
-| SheetJS (xlsx) | Excel file generation |
-
----
-
-### 7. Design System — `style.css`
-
-**Purpose:** Premium dark glassmorphism theme with 2600+ lines of CSS.
-
-#### CSS Custom Properties
-
-```css
---bg-main: #0a0a0f              /* Deep black background */
---bg-sidebar: rgba(18,18,25,0.7) /* Semi-transparent sidebar */
---bg-card: rgba(30,30,42,0.6)    /* Glass card background */
---accent-primary: #6366f1        /* Indigo — primary accent */
---accent-secondary: #0ea5e9      /* Sky blue — secondary accent */
---text-primary: #f8fafc           /* Near white text */
---glass-blur: blur(12px)          /* Backdrop blur intensity */
-```
-
-#### Key Animations
-
-| Animation | Duration | Effect |
-|-----------|----------|--------|
-| `drift` / `drift2` | 15–20s | Background gradient orb floating |
-| `pulse` | 2s | System status dot breathing |
-| `fadeIn` | 0.4s | View transition entrance |
-| `slideUp` | 0.3s | Modal entrance from below |
-| `loginCardIn` | 0.6s | Login card scale-in |
-| `floatParticle` | Variable | Login page particle animation |
-| `toastSlideIn` | 0.4s | Toast notification entrance |
-
----
-
-## Algorithm Deep Dive
-
-### Dual Allocation Approach
-
-| Approach | Engine | Pros | Cons |
-|----------|--------|------|------|
-| **Local Greedy** | `allocator.js` | Instant (<1ms), offline, deterministic | May leave empty seats |
-
-### Edge Cases Handled
-
-| Case | Behavior |
-|------|----------|
-| More students than seats | Excess reported as "unallocated" |
-| All students same exam | Alternating seats, empties between |
-| File upload errors | Row-level validation with user feedback |
-
----
-
-## Export System
-
-### PDF Export
-
-| Mode | Scope | Filename |
-|------|-------|----------|
-| Export Room PDF | Current room | `Seating_RoomName_Date.pdf` |
-| Export All PDF | All rooms + summary | `Complete_Seating_Allocation_Date.pdf` |
-| Student Directory PDF | Filtered student list | `Student_Directory_Date.pdf` |
-
-### Excel Export (.xlsx)
-
-| Mode | Scope | Details |
-|------|-------|---------|
-| Room Excel | Current room | Sheet with student allocations |
-| All Excel | All rooms | Multiple sheets + Summary sheet |
-| Directory Excel | All students | Full student list with allocation info |
-
-### CSV Export
-
-| Mode | Scope | Details |
-|------|-------|---------|
-| Room CSV | Current room | Flat table with proper escaping |
-| All CSV | All rooms | Combined table with room column |
-| Directory CSV | All students | Full student records |
-
-### Print Chart
-
-Clean 2D matrix display showing `Rows×Cols` dimensions (e.g., `5×5`) without row/column labels.
-
----
-
-## Sorting Techniques
-
-| Mode | Sort Key | Direction |
-|------|----------|-----------|
-| `alpha` | Name | Ascending |
-| `alpha-desc` | Name | Descending |
-| `roll` | Roll Number | Ascending |
-| `roll-desc` | Roll Number | Descending |
-| `erp` | ERP ID | Ascending |
-| `erp-desc` | ERP ID | Descending |
-| `course` | Course → Name | Grouped ascending |
-| `default` | — | Algorithmic-optimized order |
-
----
-
-## Student Info Tooltip & Modal
-
-### Hover Tooltip
-- Appears on desk hover with glassmorphism design
-- Shows: Avatar initials, name, ID, roll number, ERP ID, course, semester, department
-- Auto-repositions to stay within viewport
-
-### Click Modal
-- Opens on desk or table row click
-- Shows all tooltip fields + email address
-- Close via: ✕ button, backdrop click, or Escape key
-
----
-
-## Screenshots Walkthrough
-
-| View | Description |
-|------|-------------|
-| **Login** | Animated glassmorphism login with floating particles |
-| **Home** | Landing page with animated stat counters and feature cards |
-| **Dashboard** | 4 metric cards + recent allocations + course distribution chart |
-| **Room Allocation** | Room selector, 5×5 desk grid, PDF/Excel/CSV export buttons |
-| **Student Directory** | Searchable table with course pills and export options |
-| **System Data** | Upload zones for custom CSV/JSON data |
-| **Settings** | System settings |
-
----
-
-
-## License
-
-This project is open source and available under the [MIT License](LICENSE).
-
----
-
-<p align="center">
-  Built with ❤️ for smarter exam management<br>
-  <strong>UniAlign</strong> — Algorithmic University Seating & Room Allocation System
-</p>
-
-
+### Attendance, QR Verification, AI & Audit
+- `GET /api/verify-slip?code=...` — Verify QR slip payload (`UNIALIGN-VERIFY:...`) or ERP/Roll Number
+- `GET /scanner` — Serve standalone Invigilator QR Scanner web app
+- `GET /api/attendance/:examId`, `GET /api/attendance/:examId/summary`, `POST /api/attendance/:examId/mark` *(Auth)*
+- `POST /api/attendance/:examId/init`, `POST /api/attendance/:examId/bulk` *(COE + Full Admin)*
+- `POST /api/ai/explain`, `POST /api/ai/suggest` *(COE + Full Admin)*
+- `GET /api/audit-logs` *(Full Admin)* — Chronological security & activity audit trail

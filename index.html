@@ -4,9 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UniAlign AI: AI Driven University Seating & Room Allocation System</title>
+    <title>UniAlign AI — College Examination Seating Management System</title>
     <meta name="description"
-        content="AI-driven university seating allocation system with smart sorting, room visualization, and constraint-based optimization.">
+        content="AI-driven university examination seating allocation and room management system with multi-building support, bench configurations, and strict anti-copying constraints.">
     <!-- Modern Typography -->
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
         rel="stylesheet">
@@ -20,7 +20,7 @@
     <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
     <!-- QR Code Generator -->
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-    <!-- SheetJS for Excel Export -->
+    <!-- SheetJS for Excel Import/Export -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 
@@ -30,42 +30,37 @@
         <div class="login-particles" id="login-particles"></div>
         <div class="login-card">
             <div class="login-logo">
-                <div class="login-logo-icon">
-                    <i data-lucide="cpu"></i>
-                </div>
+                <div class="login-logo-icon"><i data-lucide="cpu"></i></div>
                 <h1>UniAlign AI</h1>
-                <p class="login-tagline">AI Driven University Seating & Room Allocation System</p>
+                <p class="login-tagline">College Examination Seating Management System</p>
+            </div>
+            <div style="display:flex;margin-bottom:1.5rem;border-radius:0.75rem;overflow:hidden;border:1px solid rgba(255,255,255,0.1);">
+                <button id="tab-login" type="button" onclick="switchAuthTab('login')" style="flex:1;padding:0.6rem 1rem;background:rgba(99,102,241,0.9);color:#fff;border:none;cursor:pointer;font-weight:600;font-size:0.9rem;">Sign In</button>
+                <button id="tab-signup" type="button" onclick="switchAuthTab('signup')" style="flex:1;padding:0.6rem 1rem;background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.6);border:none;cursor:pointer;font-weight:600;font-size:0.9rem;">Create Account</button>
             </div>
             <form id="login-form" class="login-form" autocomplete="off">
                 <div class="login-field">
-                    <label for="login-email">Admin Email</label>
+                    <label for="login-email">Username or Email</label>
                     <div class="login-input-wrap">
-                        <i data-lucide="mail" class="login-input-icon"></i>
-                        <input type="email" id="login-email" class="login-input" placeholder="admin@university.edu"
-                            required>
+                        <i data-lucide="user" class="login-input-icon"></i>
+                        <input type="text" id="login-email" class="login-input" placeholder="Enter username (e.g. admin, Inv1, coeuni)" required>
                     </div>
                 </div>
                 <div class="login-field">
                     <label for="login-password">Password</label>
                     <div class="login-input-wrap">
                         <i data-lucide="lock" class="login-input-icon"></i>
-                        <input type="password" id="login-password" class="login-input" placeholder="Enter your password"
-                            required>
-                        <button type="button" id="toggle-password" class="toggle-password-btn"
-                            aria-label="Toggle password visibility">
+                        <input type="password" id="login-password" class="login-input" placeholder="Enter your password" required>
+                        <button type="button" id="toggle-password" class="toggle-password-btn" aria-label="Toggle password visibility">
                             <i data-lucide="eye" id="eye-icon"></i>
                         </button>
                     </div>
                 </div>
                 <div class="login-options">
-                    <label class="remember-me">
-                        <input type="checkbox" id="remember-me">
-                        <span>Remember me</span>
-                    </label>
-                    <a href="#" class="forgot-link">Forgot password?</a>
+                    <label class="remember-me"><input type="checkbox" id="remember-me" checked><span>Stay signed in</span></label>
                 </div>
                 <button type="submit" id="login-btn" class="login-submit-btn">
-                    <span class="login-btn-text">Sign In</span>
+                    <span class="login-btn-text">Sign In to Exam Portal</span>
                     <i data-lucide="arrow-right" class="login-btn-arrow"></i>
                 </button>
                 <div id="login-error" class="login-error hidden">
@@ -73,13 +68,63 @@
                     <span id="login-error-msg">Invalid credentials</span>
                 </div>
             </form>
+            <form id="signup-form" class="login-form" autocomplete="off" style="display:none;">
+                <div class="login-field">
+                    <label for="signup-name">Full Name</label>
+                    <div class="login-input-wrap">
+                        <i data-lucide="user" class="login-input-icon"></i>
+                        <input type="text" id="signup-name" class="login-input" placeholder="Your full name" required>
+                    </div>
+                </div>
+                <div class="login-field">
+                    <label for="signup-email">Email Address</label>
+                    <div class="login-input-wrap">
+                        <i data-lucide="mail" class="login-input-icon"></i>
+                        <input type="email" id="signup-email" class="login-input" placeholder="Your email address" required>
+                    </div>
+                </div>
+                <div class="login-field">
+                    <label for="signup-password">Password</label>
+                    <div class="login-input-wrap">
+                        <i data-lucide="lock" class="login-input-icon"></i>
+                        <input type="password" id="signup-password" class="login-input" placeholder="Create a password" required>
+                        <button type="button" id="toggle-signup-password" class="toggle-password-btn" aria-label="Toggle">
+                            <i data-lucide="eye" id="eye-icon-signup"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="login-field">
+                    <label for="signup-confirm">Confirm Password</label>
+                    <div class="login-input-wrap">
+                        <i data-lucide="shield-check" class="login-input-icon"></i>
+                        <input type="password" id="signup-confirm" class="login-input" placeholder="Repeat password" required>
+                    </div>
+                </div>
+                <button type="submit" id="signup-btn" class="login-submit-btn">
+                    <span class="login-btn-text">Create Account</span>
+                    <i data-lucide="user-plus" class="login-btn-arrow"></i>
+                </button>
+                <div id="signup-error" class="login-error hidden">
+                    <i data-lucide="alert-circle"></i>
+                    <span id="signup-error-msg">Error</span>
+                </div>
+                <div id="signup-success" class="hidden" style="background:rgba(16,185,129,0.15);border:1px solid #10b981;border-radius:0.5rem;padding:0.75rem 1rem;color:#10b981;font-size:0.85rem;margin-top:0.75rem;display:flex;align-items:center;gap:0.5rem;">
+                    <i data-lucide="check-circle" style="width:16px;height:16px;"></i>
+                    <span id="signup-success-msg">Account created! Please sign in.</span>
+                </div>
+            </form>
             <div class="login-footer-note">
                 <i data-lucide="shield-check" style="width:14px;height:14px;"></i>
-                <span>Secured with end-to-end encryption</span>
+                <span>Role-Based Access: Super Admin, Exam Admin &amp; Invigilator</span>
             </div>
         </div>
     </div>
+    <script>
+    function switchAuthTab(t){var lf=document.getElementById('login-form'),sf=document.getElementById('signup-form'),tl=document.getElementById('tab-login'),ts=document.getElementById('tab-signup');if(t==='login'){lf.style.display='';sf.style.display='none';tl.style.background='rgba(99,102,241,0.9)';tl.style.color='#fff';ts.style.background='rgba(255,255,255,0.05)';ts.style.color='rgba(255,255,255,0.6)';}else{lf.style.display='none';sf.style.display='';ts.style.background='rgba(99,102,241,0.9)';ts.style.color='#fff';tl.style.background='rgba(255,255,255,0.05)';tl.style.color='rgba(255,255,255,0.6)';['signup-error','signup-success'].forEach(function(id){var el=document.getElementById(id);if(el)el.classList.add('hidden');});}}
+    document.addEventListener('DOMContentLoaded',function(){var t=document.getElementById('toggle-signup-password');if(t)t.addEventListener('click',function(){var e=document.getElementById('signup-password'),i=document.getElementById('eye-icon-signup'),p=e.type==='password';e.type=p?'text':'password';if(i)i.setAttribute('data-lucide',p?'eye-off':'eye');if(typeof lucide!=='undefined')lucide.createIcons();});});
+    </script>
 
+    <!-- Main Application Container -->
     <div class="app-container hidden" id="app-container">
         <!-- Mobile Header -->
         <div class="mobile-header">
@@ -88,18 +133,17 @@
             </button>
             <div class="mobile-logo">
                 <i data-lucide="cpu" class="logo-icon"></i>
-                <span>UniAlign</span>
+                <span>UniAlign AI</span>
             </div>
         </div>
 
-        <!-- Sidebar Overlay (mobile) -->
         <div class="sidebar-overlay" id="sidebar-overlay"></div>
 
-        <!-- Sidebar -->
+        <!-- Sidebar Navigation -->
         <aside class="sidebar" id="sidebar">
             <div class="logo-container">
                 <i data-lucide="cpu" class="logo-icon"></i>
-                <h1>UniAlign</h1>
+                <h1>UniAlign AI</h1>
             </div>
 
             <nav class="nav-menu">
@@ -109,74 +153,90 @@
                 <button class="nav-item" data-view="dashboard" id="nav-dashboard">
                     <i data-lucide="layout-dashboard"></i> Dashboard
                 </button>
+                <button class="nav-item" data-view="examinations" id="nav-examinations">
+                    <i data-lucide="calendar"></i> Examinations
+                </button>
                 <button class="nav-item" data-view="allocation" id="nav-allocation">
-                    <i data-lucide="grid-3x3"></i> Room Allocation
+                    <i data-lucide="grid-3x3"></i> Seating Plan
+                </button>
+                <button class="nav-item" data-view="infrastructure" id="nav-infrastructure">
+                    <i data-lucide="building-2"></i> Infrastructure
                 </button>
                 <button class="nav-item" data-view="students" id="nav-students">
-                    <i data-lucide="users"></i> Student Directory
+                    <i data-lucide="users"></i> Students & Import
                 </button>
-                <button class="nav-item" data-view="data" id="nav-data">
-                    <i data-lucide="database"></i> System Data
+                <button class="nav-item" data-view="reports" id="nav-reports">
+                    <i data-lucide="file-text"></i> Reports & Slips
+                </button>
+                <button class="nav-item" data-view="attendance" id="nav-attendance">
+                    <i data-lucide="clipboard-check"></i> Attendance
+                </button>
+                <button class="nav-item" data-view="audit" id="nav-audit">
+                    <i data-lucide="shield"></i> Audit Trail
                 </button>
                 <button class="nav-item" data-view="settings" id="nav-settings">
-                    <i data-lucide="settings"></i> Settings
+                    <i data-lucide="settings"></i> Settings & Roles
                 </button>
             </nav>
 
-            <div class="sidebar-action" style="margin-bottom: 1.5rem;">
-                <button id="ai-visualize-btn" class="btn btn-primary"
-                    style="width: 100%; justify-content: center; box-shadow: 0 4px 15px rgba(236, 72, 153, 0.3); background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);">
-                    <i data-lucide="eye"></i> AI Visualize
+            <div class="sidebar-action" style="margin-bottom: 1.5rem; display:flex; flex-direction:column; gap:0.5rem;">
+                <button id="ai-assistant-toggle-btn" class="btn btn-primary"
+                    style="width: 100%; justify-content: center; background: linear-gradient(135deg, #6366f1 0%, #ec4899 100%);">
+                    <i data-lucide="sparkles"></i> AI Assistant
                 </button>
             </div>
 
             <div class="sidebar-footer">
                 <div class="sys-status">
-                    <span class="status-dot"></span> System Online
+                    <span class="status-dot"></span> <span id="current-user-role-badge">Admin</span>
                 </div>
             </div>
         </aside>
 
-        <!-- Main Content -->
+        <!-- Main Content Area -->
         <main class="main-content">
             <header class="topbar">
                 <div class="greeting">
-                    <h2>Welcome</h2>
-                    <p class="subtitle">AI-powered seating allocation tool.</p>
+                    <h2 id="topbar-title">Welcome</h2>
+                    <p class="subtitle" id="topbar-subtitle">College Examination Seating Management System</p>
                 </div>
-                <div class="actions">
-                    <button id="run-ai-btn" class="btn btn-primary">
-                        <i data-lucide="zap"></i> Run AI Optimization
+                <div class="actions" style="display:flex; align-items:center; gap:0.75rem;">
+                    <div class="user-profile-pill" style="display:flex; align-items:center; gap:0.5rem; background:rgba(255,255,255,0.05); padding:0.4rem 0.8rem; border-radius:2rem; border:1px solid rgba(255,255,255,0.1);">
+                        <i data-lucide="user-check" style="width:16px;height:16px;color:#10b981;"></i>
+                        <span id="topbar-user-name" style="font-size:0.85rem; font-weight:600;">Mayank</span>
+                    </div>
+                    <button id="topbar-logout-btn" class="btn btn-secondary btn-sm" title="Sign Out">
+                        <i data-lucide="log-out"></i>
                     </button>
                 </div>
             </header>
 
-            <!-- ==================== -->
-            <!-- HOME / LANDING PAGE  -->
-            <!-- ==================== -->
+            <!-- ============================================== -->
+            <!-- VIEW: HOME                                     -->
+            <!-- ============================================== -->
             <div id="view-home" class="view-section active">
-                <!-- Hero Section -->
                 <div class="home-hero">
                     <div class="home-hero-glow"></div>
                     <div class="home-hero-content">
                         <div class="home-badge">
                             <i data-lucide="sparkles"></i>
-                            <span>AI-Powered Allocation Engine</span>
+                            <span>Production Examination Seating System</span>
                         </div>
                         <h1 class="home-title">
-                            Smart Seating.<br>
-                            <span class="home-title-gradient">Zero Conflicts.</span>
+                            Multi-Building Seating.<br>
+                            <span class="home-title-gradient">Zero Same-Course Adjacency.</span>
                         </h1>
                         <p class="home-description">
-                            UniAlign AI uses advanced artificial intelligence to generate optimal exam seating
-                            arrangements. Upload your student data, and let the AI ensure no two adjacent
-                            students share the same exam — with 100% accuracy.
+                            Manage buildings, floors, classrooms, and 1-, 2-, or 3-seater benches with mathematical precision.
+                            Ensure students enrolled in the same course are never seated adjacent to each other.
                         </p>
                         <div class="home-cta-row">
-                            <button id="home-get-started" class="btn btn-primary btn-lg">
-                                <i data-lucide="rocket"></i> Get Started
+                            <button id="home-goto-exams" class="btn btn-primary btn-lg">
+                                <i data-lucide="calendar"></i> Setup Examination
                             </button>
-
+                            <button id="home-goto-allocation" class="btn btn-secondary btn-lg">
+                                <i data-lucide="grid-3x3"></i> View Seating Plan
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -184,189 +244,136 @@
                 <!-- Stats Row -->
                 <div class="home-stats">
                     <div class="home-stat-card">
-                        <div class="home-stat-icon">
-                            <i data-lucide="users"></i>
-                        </div>
-                        <div class="home-stat-value" data-target="900">0</div>
-                        <div class="home-stat-label">Total Students</div>
+                        <div class="home-stat-icon"><i data-lucide="users"></i></div>
+                        <div class="home-stat-value" id="home-stat-students" data-target="900">900</div>
+                        <div class="home-stat-label">Enrolled Students</div>
                     </div>
                     <div class="home-stat-card">
-                        <div class="home-stat-icon accent-green">
-                            <i data-lucide="target"></i>
-                        </div>
-                        <div class="home-stat-value" data-target="100" data-suffix="%">0</div>
-                        <div class="home-stat-label">Seating Accuracy</div>
+                        <div class="home-stat-icon accent-green"><i data-lucide="building-2"></i></div>
+                        <div class="home-stat-value" id="home-stat-buildings" data-target="4">4</div>
+                        <div class="home-stat-label">Campus Buildings</div>
                     </div>
-
                     <div class="home-stat-card">
-                        <div class="home-stat-icon accent-amber">
-                            <i data-lucide="zap"></i>
-                        </div>
-                        <div class="home-stat-value" data-target="10" data-suffix="x">0</div>
-                        <div class="home-stat-label">Faster Than Manual</div>
+                        <div class="home-stat-icon accent-amber"><i data-lucide="door-open"></i></div>
+                        <div class="home-stat-value" id="home-stat-rooms" data-target="36">36</div>
+                        <div class="home-stat-label">Configured Classrooms</div>
+                    </div>
+                    <div class="home-stat-card">
+                        <div class="home-stat-icon"><i data-lucide="armchair"></i></div>
+                        <div class="home-stat-value" id="home-stat-capacity" data-target="1800">1800</div>
+                        <div class="home-stat-label">Configured Student Seats</div>
                     </div>
                 </div>
 
-                <!-- Drag & Drop Upload Section -->
+                <!-- Quick Upload Row -->
                 <div class="home-upload-section">
                     <h2 class="home-section-title">
-                        <i data-lucide="upload-cloud"></i>
-                        Upload Your Data
+                        <i data-lucide="upload-cloud"></i> Bulk Data Management
                     </h2>
-                    <p class="home-section-desc">Drag & drop your student and room data files to get started. We accept
-                        CSV and JSON formats.</p>
+                    <p class="home-section-desc">Quickly import student rosters or room layouts via CSV or Excel (.xlsx).</p>
 
                     <div class="upload-zones-row">
-                        <!-- Student Data Upload -->
                         <div class="upload-zone" id="student-upload-zone" data-type="students">
                             <div class="upload-zone-inner">
-                                <div class="upload-icon-wrap">
-                                    <i data-lucide="file-spreadsheet" class="upload-icon"></i>
-                                </div>
-                                <h3>Student Data</h3>
-                                <p>Drag & drop your <strong>CSV</strong> or <strong>JSON</strong> file</p>
+                                <div class="upload-icon-wrap"><i data-lucide="file-spreadsheet" class="upload-icon"></i></div>
+                                <h3>Student Roster (CSV / Excel)</h3>
+                                <p>Drag & drop <strong>.csv</strong> or <strong>.xlsx</strong> with ERP ID & Roll Number</p>
                                 <span class="upload-hint">or click to browse</span>
-                                <input type="file" id="student-file-input" accept=".csv,.json"
-                                    class="upload-file-input">
+                                <input type="file" id="student-file-input" accept=".csv,.xlsx,.xls,.json" class="upload-file-input">
                             </div>
-                            <div class="upload-status hidden" id="student-upload-status">
-                                <i data-lucide="check-circle" class="upload-status-icon success"></i>
-                                <span class="upload-status-text">File loaded successfully</span>
-                            </div>
+                            <div class="upload-status hidden" id="student-upload-status"></div>
                         </div>
 
-                        <!-- Room Data Upload -->
                         <div class="upload-zone" id="room-upload-zone" data-type="rooms">
                             <div class="upload-zone-inner">
-                                <div class="upload-icon-wrap">
-                                    <i data-lucide="door-open" class="upload-icon"></i>
-                                </div>
-                                <h3>Room Data</h3>
-                                <p>Drag & drop your <strong>CSV</strong> or <strong>JSON</strong> file</p>
+                                <div class="upload-icon-wrap"><i data-lucide="door-open" class="upload-icon"></i></div>
+                                <h3>Classroom Layouts (CSV / Excel)</h3>
+                                <p>Drag & drop <strong>.csv</strong> or <strong>.xlsx</strong> with rows, cols, bench capacity</p>
                                 <span class="upload-hint">or click to browse</span>
-                                <input type="file" id="room-file-input" accept=".csv,.json" class="upload-file-input">
+                                <input type="file" id="room-file-input" accept=".csv,.xlsx,.xls,.json" class="upload-file-input">
                             </div>
-                            <div class="upload-status hidden" id="room-upload-status">
-                                <i data-lucide="check-circle" class="upload-status-icon success"></i>
-                                <span class="upload-status-text">File loaded successfully</span>
-                            </div>
+                            <div class="upload-status hidden" id="room-upload-status"></div>
                         </div>
                     </div>
 
-                    <!-- Templates Row -->
-                    <div class="upload-templates">
-                        <button id="download-student-template" class="template-btn">
+                    <div style="display:flex; justify-content:flex-end; gap:1rem; margin-top:1rem;">
+                        <button id="download-student-sample-btn" class="btn btn-secondary btn-sm">
                             <i data-lucide="download"></i> Download Student Template (CSV)
                         </button>
-                        <button id="download-room-template" class="template-btn">
+                        <button id="download-room-sample-btn" class="btn btn-secondary btn-sm">
                             <i data-lucide="download"></i> Download Room Template (CSV)
                         </button>
-                    </div>
-
-                    <!-- Upload Summary -->
-                    <div class="upload-summary hidden" id="upload-summary">
-                        <div class="upload-summary-card">
-                            <i data-lucide="users"></i>
-                            <div>
-                                <strong id="uploaded-student-count">0</strong>
-                                <span>Students Loaded</span>
-                            </div>
-                        </div>
-                        <div class="upload-summary-card">
-                            <i data-lucide="door-open"></i>
-                            <div>
-                                <strong id="uploaded-room-count">0</strong>
-                                <span>Rooms Configured</span>
-                            </div>
-                        </div>
-                        <button id="proceed-to-dashboard" class="btn btn-primary">
-                            <i data-lucide="arrow-right"></i> Proceed to Dashboard
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Features Section -->
-                <div class="home-features">
-                    <div class="home-feature-card">
-                        <div class="feature-icon-wrap">
-                            <i data-lucide="brain"></i>
-                        </div>
-                        <h3>AI-Powered Engine</h3>
-                        <p>Uses a local constraint engine to generate conflict-free seating arrangements with two 2D
-                            matrix arrays.</p>
-                    </div>
-                    <div class="home-feature-card">
-                        <div class="feature-icon-wrap accent-green">
-                            <i data-lucide="shield-check"></i>
-                        </div>
-                        <h3>Anti-Cheating Logic</h3>
-                        <p>Ensures no adjacent students take the same exam — orthogonal constraint satisfaction.</p>
-                    </div>
-                    <div class="home-feature-card">
-                        <div class="feature-icon-wrap accent-pink">
-                            <i data-lucide="file-text"></i>
-                        </div>
-                        <h3>PDF Export</h3>
-                        <p>Export room-wise seating charts with visual grids, QR verification, and student details.</p>
-                    </div>
-                    <div class="home-feature-card">
-                        <div class="feature-icon-wrap accent-amber">
-                            <i data-lucide="upload-cloud"></i>
-                        </div>
-                        <h3>Your Data, Your Rules</h3>
-                        <p>Import your own student and room data via drag-and-drop CSV upload.</p>
                     </div>
                 </div>
             </div>
 
-            <!-- Dashboard View -->
+            <!-- ============================================== -->
+            <!-- VIEW: DASHBOARD                                -->
+            <!-- ============================================== -->
             <div id="view-dashboard" class="view-section hidden">
                 <div class="metrics-grid">
                     <div class="metric-card">
                         <div class="metric-icon"><i data-lucide="users"></i></div>
-                        <div class="metric-data">
-                            <h3>Total Students</h3>
-                            <p id="metric-students">0</p>
-                        </div>
+                        <div class="metric-data"><h3>Total Students</h3><p id="metric-students">0</p></div>
                     </div>
                     <div class="metric-card">
-                        <div class="metric-icon"><i data-lucide="book-open"></i></div>
-                        <div class="metric-data">
-                            <h3>Active Exams</h3>
-                            <p id="metric-exams">0</p>
-                        </div>
+                        <div class="metric-icon"><i data-lucide="calendar"></i></div>
+                        <div class="metric-data"><h3>Total Examinations</h3><p id="metric-total-exams">0</p></div>
+                    </div>
+                    <div class="metric-card" style="border-color:rgba(16,185,129,0.3);">
+                        <div class="metric-icon" style="color:#10b981;"><i data-lucide="calendar-check"></i></div>
+                        <div class="metric-data"><h3>Upcoming Exams</h3><p id="metric-upcoming-exams" style="color:#10b981;">0</p></div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon"><i data-lucide="building-2"></i></div>
+                        <div class="metric-data"><h3>Buildings</h3><p id="metric-buildings">0</p></div>
                     </div>
                     <div class="metric-card">
                         <div class="metric-icon"><i data-lucide="door-open"></i></div>
-                        <div class="metric-data">
-                            <h3>Available Rooms</h3>
-                            <p id="metric-rooms">0</p>
-                        </div>
+                        <div class="metric-data"><h3>Active Classrooms</h3><p id="metric-rooms">0</p></div>
                     </div>
                     <div class="metric-card">
-                        <div class="metric-icon"><i data-lucide="percent"></i></div>
-                        <div class="metric-data">
-                            <h3>Optimization Score</h3>
-                            <p id="metric-score">--</p>
-                        </div>
+                        <div class="metric-icon"><i data-lucide="armchair"></i></div>
+                        <div class="metric-data"><h3>Total Seat Capacity</h3><p id="metric-capacity">0</p></div>
+                    </div>
+                    <div class="metric-card" style="border-color:rgba(99,102,241,0.3);">
+                        <div class="metric-icon" style="color:#6366f1;"><i data-lucide="grid-3x3"></i></div>
+                        <div class="metric-data"><h3>Allocated Students</h3><p id="metric-allocated" style="color:#6366f1;">0</p></div>
+                    </div>
+                    <div class="metric-card" style="border-color:rgba(245,158,11,0.3);">
+                        <div class="metric-icon" style="color:#f59e0b;"><i data-lucide="user-x"></i></div>
+                        <div class="metric-data"><h3>Unallocated</h3><p id="metric-unallocated" style="color:#f59e0b;">0</p></div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions Bar -->
+                <div class="panel" style="margin-bottom:1.5rem;">
+                    <div class="panel-header"><h3>Quick Actions</h3></div>
+                    <div class="panel-body" style="display:flex;flex-wrap:wrap;gap:0.75rem;padding:1rem;">
+                        <button class="btn btn-primary" id="dash-add-exam-btn"><i data-lucide="plus-circle"></i> Add Examination</button>
+                        <button class="btn btn-secondary" id="dash-add-student-btn"><i data-lucide="user-plus"></i> Add Student</button>
+                        <button class="btn btn-secondary" id="dash-import-btn"><i data-lucide="upload"></i> Import Students</button>
+                        <button class="btn btn-secondary" id="dash-buildings-btn"><i data-lucide="building-2"></i> Manage Buildings</button>
+                        <button class="btn btn-secondary" id="dash-seating-btn"><i data-lucide="grid-3x3"></i> Seating Plan</button>
+                        <button class="btn btn-secondary" id="dash-attendance-btn"><i data-lucide="clipboard-check"></i> Mark Attendance</button>
+                        <button class="btn btn-secondary" id="dash-reports-btn"><i data-lucide="file-text"></i> View Reports</button>
                     </div>
                 </div>
 
                 <div class="dashboard-panels">
-                    <!-- Charts Row -->
                     <div class="charts-row">
                         <div class="panel chart-panel">
                             <div class="panel-header">
-                                <h3>Room Utilization</h3>
+                                <h3>Room Occupancy & Utilization</h3>
                             </div>
                             <div class="panel-body chart-body">
                                 <canvas id="chart-room-util"></canvas>
-                                <div class="chart-empty" id="chart-room-empty">Run AI to see room utilization</div>
+                                <div class="chart-empty" id="chart-room-empty">Generate allocation to view room occupancy</div>
                             </div>
                         </div>
                         <div class="panel chart-panel">
                             <div class="panel-header">
-                                <h3>Course Distribution</h3>
+                                <h3>Course Enrollment Distribution</h3>
                             </div>
                             <div class="panel-body chart-body">
                                 <canvas id="chart-course-dist"></canvas>
@@ -376,68 +383,182 @@
 
                     <div class="panel">
                         <div class="panel-header">
-                            <h3>Recent AI Allocations</h3>
+                            <h3>Active Examinations & Allocations</h3>
                         </div>
                         <div class="panel-body">
                             <ul class="recent-allocations" id="allocations-list">
-                                <li class="empty-state">No automatic allocations generated yet. Click 'Run AI
-                                    Optimization' to begin.</li>
+                                <li class="empty-state">No examination allocations generated yet. Go to 'Examinations' to set up and run.</li>
                             </ul>
+                        </div>
+                    </div>
+
+                    <div class="panel" style="margin-top:1.5rem;">
+                        <div class="panel-header">
+                            <h3>Recent Activity &amp; Audit Log</h3>
+                        </div>
+                        <div class="panel-body" id="dashboard-recent-activity" style="padding:1rem;">
+                            <p style="color:var(--text-muted);font-size:0.85rem;">Loading recent system events...</p>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Room Allocation View -->
+            <!-- ============================================== -->
+            <!-- VIEW: EXAMINATIONS & SETUP                     -->
+            <!-- ============================================== -->
+            <div id="view-examinations" class="view-section hidden">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+                    <div>
+                        <h3>Examination Sessions</h3>
+                        <p style="font-size:0.85rem; color:var(--text-secondary);">Create examinations, select rooms manually, and configure student sorting preferences.</p>
+                    </div>
+                    <button id="open-new-exam-modal-btn" class="btn btn-primary">
+                        <i data-lucide="plus-circle"></i> Create New Examination
+                    </button>
+                </div>
+
+                <!-- Active Exam Selection Bar -->
+                <div class="panel" style="margin-bottom:1.5rem;">
+                    <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center;">
+                        <h4>Current Working Examination</h4>
+                        <select id="active-exam-dropdown" class="glass-select" style="min-width:300px;"></select>
+                    </div>
+                    <div class="panel-body" id="active-exam-summary-box">
+                        <p style="color:var(--text-muted);">Select an examination above to configure rooms, courses, and run the seating algorithm.</p>
+                    </div>
+                </div>
+
+                <!-- All Examinations Management List -->
+                <div class="panel" style="margin-bottom:1.5rem;">
+                    <div class="panel-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+                        <h3>All Examinations</h3>
+                        <div style="display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;">
+                            <input type="text" id="exam-search-input" class="glass-input" placeholder="Search by name or code..." style="min-width:200px;">
+                            <select id="exam-filter-status" class="glass-select">
+                                <option value="">All Statuses</option>
+                                <option value="Draft">Draft</option>
+                                <option value="Scheduled">Scheduled</option>
+                                <option value="Generated">Generated</option>
+                                <option value="Published">Published</option>
+                                <option value="Completed">Completed</option>
+                                <option value="Cancelled">Cancelled</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="panel-body" id="exam-management-list" style="padding:0.5rem 0;">
+                        <div class="empty-state" style="padding:2rem;">Loading examinations...</div>
+                    </div>
+                </div>
+
+                <!-- Hierarchical Room Selection & Allocation Controls -->
+                <div class="panel" id="exam-setup-panel">
+                    <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center;">
+                        <h3>Hierarchical Room & Floor Selection</h3>
+                        <div style="display:flex; gap:1rem; align-items:center;">
+                            <label style="font-size:0.85rem; color:var(--text-secondary); display:flex; align-items:center; gap:0.5rem;">
+                                <strong>Student Sorting Preference:</strong>
+                                <select id="exam-sorting-selector" class="glass-select">
+                                    <option value="name_asc">Name: A → Z (Alphabetical)</option>
+                                    <option value="name_desc">Name: Z → A</option>
+                                    <option value="erp_asc">ERP ID: Ascending (Numeric-aware)</option>
+                                    <option value="erp_desc">ERP ID: Descending</option>
+                                    <option value="roll_asc">Roll Number: Ascending</option>
+                                    <option value="roll_desc">Roll Number: Descending</option>
+                                    <option value="course_group">Course-wise Grouping</option>
+                                    <option value="semester">Semester & Department</option>
+                                </select>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="panel-body">
+                        <!-- Live Capacity Warning Meter -->
+                        <div class="capacity-meter-box" id="exam-capacity-meter-box">
+                            <div style="display:flex; justify-content:space-between; font-size:0.9rem;">
+                                <span>Selected Candidates: <strong id="meter-students-count">0</strong></span>
+                                <span>Selected Rooms Capacity: <strong id="meter-capacity-count">0</strong></span>
+                                <span id="meter-margin-pill" style="font-weight:700;">Margin: --</span>
+                            </div>
+                            <div class="capacity-meter-bar">
+                                <div class="capacity-meter-fill" id="meter-fill-bar" style="width: 0%;"></div>
+                            </div>
+                            <div id="capacity-shortage-warning" class="capacity-shortage-alert hidden">
+                                <i data-lucide="alert-triangle"></i>
+                                <span id="capacity-shortage-text">Warning: Insufficient capacity.</span>
+                            </div>
+                        </div>
+
+                        <!-- Hierarchical Tree: Buildings -> Floors -> Rooms -->
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin: 1.25rem 0 0.75rem 0;">
+                            <span style="font-size:0.85rem; color:var(--text-muted);">Select rooms to include in this examination:</span>
+                            <div style="display:flex; gap:0.5rem;">
+                                <button id="select-all-rooms-btn" class="btn btn-secondary btn-sm">Select All Rooms</button>
+                                <button id="deselect-all-rooms-btn" class="btn btn-secondary btn-sm">Clear All</button>
+                            </div>
+                        </div>
+                        <div id="hierarchical-building-tree" class="hierarchical-selector"></div>
+
+                        <!-- Run Allocation Action Bar -->
+                        <div style="margin-top:2rem; display:flex; justify-content:space-between; align-items:center; border-top:1px solid rgba(255,255,255,0.08); padding-top:1.5rem;">
+                            <div>
+                                <span style="font-size:0.85rem; color:var(--text-secondary);">Algorithm will place students without same-course adjacency.</span>
+                            </div>
+                            <div style="display:flex; gap:1rem;">
+                                <button id="execute-exam-allocation-btn" class="btn btn-primary btn-lg">
+                                    <i data-lucide="zap"></i> Generate Optimized Seating Plan
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================== -->
+            <!-- VIEW: SEATING PLAN VISUALIZATION               -->
+            <!-- ============================================== -->
             <div id="view-allocation" class="view-section hidden">
                 <div class="allocation-controls">
-                    <select id="room-selector" class="glass-select">
+                    <select id="allocation-exam-selector" class="glass-select" style="min-width:240px; font-weight:600;">
+                        <option value="">Select Examination</option>
+                    </select>
+                    <select id="room-selector" class="glass-select" style="min-width:260px;">
                         <option value="">Select Room to Visualize</option>
                     </select>
                     <select id="sort-selector" class="glass-select">
                         <option value="default">Sort: Default (Optimized)</option>
                         <option value="alpha">Sort: Alphabetical (A → Z)</option>
                         <option value="alpha-desc">Sort: Alphabetical (Z → A)</option>
-                        <option value="roll">Sort: Roll Number (Asc)</option>
-                        <option value="roll-desc">Sort: Roll Number (Desc)</option>
-                        <option value="erp">Sort: ERP ID (Asc)</option>
-                        <option value="erp-desc">Sort: ERP ID (Desc)</option>
-                        <option value="course">Sort: Group by Course</option>
+                        <option value="roll">Sort: Roll Number</option>
+                        <option value="erp">Sort: ERP ID</option>
+                        <option value="course">Sort: Course Grouping</option>
                     </select>
                     <div class="search-box search-box-sm">
                         <i data-lucide="search" class="search-icon"></i>
-                        <input type="text" id="room-search" class="glass-input" placeholder="Search student in room...">
+                        <input type="text" id="room-search" class="glass-input" placeholder="Search student by name, roll, ERP...">
                     </div>
                 </div>
+
                 <div class="allocation-actions-row">
+                    <button id="publish-exam-btn" class="btn btn-primary" title="Publish and lock seating plan">
+                        <i data-lucide="check-check"></i> <span class="btn-label">Publish Plan</span>
+                    </button>
                     <button id="export-room-pdf" class="btn btn-export" title="Export this room's allocation to PDF">
-                        <i data-lucide="file-down"></i> <span class="btn-label">Export Room PDF</span>
+                        <i data-lucide="file-down"></i> <span class="btn-label">Room PDF</span>
                     </button>
                     <button id="export-all-pdf" class="btn btn-export" title="Export all rooms allocation to PDF">
-                        <i data-lucide="download"></i> <span class="btn-label">Export All PDF</span>
+                        <i data-lucide="download"></i> <span class="btn-label">All Rooms PDF</span>
                     </button>
-                    <button id="export-room-excel" class="btn btn-export btn-excel"
-                        title="Export this room's allocation to Excel">
+                    <button id="export-room-excel" class="btn btn-export btn-excel" title="Export this room to Excel">
                         <i data-lucide="sheet"></i> <span class="btn-label">Room Excel</span>
                     </button>
-                    <button id="export-all-excel" class="btn btn-export btn-excel"
-                        title="Export all rooms allocation to Excel">
+                    <button id="export-all-excel" class="btn btn-export btn-excel" title="Export all rooms to Excel">
                         <i data-lucide="file-spreadsheet"></i> <span class="btn-label">All Excel</span>
-                    </button>
-                    <button id="export-room-csv" class="btn btn-export btn-csv"
-                        title="Export this room's allocation to CSV">
-                        <i data-lucide="file-text"></i> <span class="btn-label">Room CSV</span>
-                    </button>
-                    <button id="export-all-csv" class="btn btn-export btn-csv"
-                        title="Export all rooms allocation to CSV">
-                        <i data-lucide="files"></i> <span class="btn-label">All CSV</span>
                     </button>
                     <button id="print-seating-chart" class="btn btn-print" title="Print-friendly seating chart">
                         <i data-lucide="printer"></i> <span class="btn-label">Print Chart</span>
                     </button>
                     <div class="drag-toggle-wrap">
                         <label class="toggle-label" for="drag-mode-toggle">
-                            <i data-lucide="move"></i> <span class="btn-label">Drag to Swap</span>
+                            <i data-lucide="move"></i> <span class="btn-label">Drag / Swap</span>
                         </label>
                         <label class="toggle-switch">
                             <input type="checkbox" id="drag-mode-toggle">
@@ -445,19 +566,118 @@
                         </label>
                     </div>
                 </div>
+
+                <!-- Breadcrumb Bar -->
+                <div id="allocation-breadcrumbs" style="margin: 0.75rem 0; font-size:0.85rem; color:var(--text-muted); display:flex; align-items:center; gap:0.5rem;">
+                    <span>Campus</span> &gt; <span id="bread-bldg">All Buildings</span> &gt; <span id="bread-floor">Ground Floor</span> &gt; <strong id="bread-room" style="color:var(--text-primary);">Select Room</strong>
+                </div>
+
+                <!-- Room Seating Grid (Benches & Seats) -->
                 <div class="room-visualization-container">
-                    <div id="room-grid" class="room-grid">
-                        <div class="empty-state center-all">Select a room or run AI first to see the map.</div>
+                    <div id="room-grid" class="benches-grid">
+                        <div class="empty-state center-all">Select an examination and room above to view the bench layout.</div>
                     </div>
                 </div>
+
+                <!-- Seating Legend -->
                 <div class="legend" id="room-legend">
-                    <div class="legend-item"><span class="legend-color empty"></span> Empty Seat</div>
-                    <div class="legend-item"><span class="legend-color course-a"></span> Math 101</div>
-                    <div class="legend-item"><span class="legend-color course-b"></span> Physics 201</div>
+                    <div class="legend-item"><span class="legend-color empty" style="border:1px dashed #64748b;"></span> Empty Seat</div>
+                    <div class="legend-item"><span class="legend-color" style="background:#ef4444;"></span> Blocked Seat</div>
+                    <div class="legend-item"><span class="legend-color" style="background:#f59e0b;"></span> Reserved Seat</div>
+                    <div class="legend-item"><span class="legend-color course-a"></span> BBA</div>
+                    <div class="legend-item"><span class="legend-color course-b"></span> B.Com</div>
+                    <div class="legend-item"><span class="legend-color course-c"></span> BCA</div>
+                    <div class="legend-item"><span class="legend-color course-d"></span> B.Tech CSE</div>
                 </div>
             </div>
 
-            <!-- Student Directory View -->
+            <!-- ============================================== -->
+            <!-- VIEW: INFRASTRUCTURE (Buildings & Classrooms)  -->
+            <!-- ============================================== -->
+            <div id="view-infrastructure" class="view-section hidden">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+                    <div>
+                        <h3>Campus Physical Infrastructure</h3>
+                        <p style="font-size:0.85rem; color:var(--text-secondary);">Manage campus buildings, floors, classrooms, rows, columns, and bench seating capacities (1, 2, or 3 students).</p>
+                    </div>
+                    <div style="display:flex; gap:0.75rem;">
+                        <button id="add-building-btn" class="btn btn-secondary">
+                            <i data-lucide="plus"></i> Add Building
+                        </button>
+                        <button id="add-room-btn" class="btn btn-primary">
+                            <i data-lucide="plus-circle"></i> Add Classroom
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Infrastructure Tabs -->
+                <div style="display:flex; gap:1rem; margin-bottom:1.5rem; border-bottom:1px solid var(--border-color); padding-bottom:0.5rem;">
+                    <button id="infra-tab-buildings" class="btn btn-sm btn-primary">Campus Buildings (<span id="infra-bldgs-count">4</span>)</button>
+                    <button id="infra-tab-rooms" class="btn btn-sm btn-secondary">Classrooms & Benches (<span id="infra-rooms-count">36</span>)</button>
+                </div>
+
+                <!-- Buildings Section -->
+                <div id="infra-buildings-section">
+                    <div class="panel">
+                        <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center;">
+                            <h4>Configured Buildings</h4>
+                            <input type="text" id="infra-bldg-search" class="glass-input" placeholder="Search buildings..." style="max-width:240px;">
+                        </div>
+                        <div class="panel-body">
+                            <table class="student-table" id="buildings-table">
+                                <thead>
+                                    <tr>
+                                        <th>Building Code</th>
+                                        <th>Building Name</th>
+                                        <th>Location</th>
+                                        <th>Floors</th>
+                                        <th>Rooms</th>
+                                        <th>Total Seat Capacity</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="buildings-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Classrooms Section -->
+                <div id="infra-rooms-section" class="hidden">
+                    <div class="panel">
+                        <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+                            <h4>Classrooms & Seating Units</h4>
+                            <div style="display:flex; gap:0.75rem; align-items:center;">
+                                <select id="infra-room-bldg-filter" class="glass-select"></select>
+                                <input type="text" id="infra-room-search" class="glass-input" placeholder="Search room code or name..." style="max-width:220px;">
+                            </div>
+                        </div>
+                        <div class="panel-body">
+                            <table class="student-table" id="classrooms-table">
+                                <thead>
+                                    <tr>
+                                        <th>Room Code</th>
+                                        <th>Room Name</th>
+                                        <th>Building</th>
+                                        <th>Floor</th>
+                                        <th>Grid (Rows × Cols)</th>
+                                        <th>Bench Capacity</th>
+                                        <th>Total Seats</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="classrooms-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================== -->
+            <!-- VIEW: STUDENTS & BULK IMPORT                   -->
+            <!-- ============================================== -->
             <div id="view-students" class="view-section hidden">
                 <div class="student-directory-controls">
                     <div class="search-box">
@@ -477,8 +697,8 @@
                     <select id="student-filter-course" class="glass-select">
                         <option value="">All Courses</option>
                     </select>
-                    <button id="export-directory-pdf" class="btn btn-export" title="Export student directory to PDF">
-                        <i data-lucide="file-down"></i> <span class="btn-label">Export PDF</span>
+                    <button id="add-student-btn" class="btn btn-primary" title="Register single student">
+                        <i data-lucide="user-plus"></i> <span class="btn-label">Add Student</span>
                     </button>
                     <button id="export-directory-excel" class="btn btn-export btn-excel"
                         title="Export student directory to Excel">
@@ -489,65 +709,132 @@
                         <i data-lucide="file-text"></i> <span class="btn-label">Export CSV</span>
                     </button>
                 </div>
-                <div class="panel" style="margin-top: 1.5rem;">
+
+                <div id="course-summary-bar" style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-top:1rem;"></div>
+
+                <div class="panel" style="margin-top: 1rem;">
                     <div class="panel-header student-table-header">
-                        <h3>Student Directory</h3>
+                        <h3>Enrolled Student Directory</h3>
                         <span class="student-count" id="student-count-label">0 students</span>
                     </div>
                     <div class="panel-body student-table-wrapper">
                         <table class="student-table" id="student-table">
                             <thead>
                                 <tr>
-                                    <th class="sortable-th" data-sort="name">Name <i data-lucide="arrow-up-down"
-                                            class="sort-icon"></i></th>
-                                    <th class="sortable-th" data-sort="roll">Roll No. <i data-lucide="arrow-up-down"
-                                            class="sort-icon"></i></th>
-                                    <th class="sortable-th" data-sort="erp">ERP ID <i data-lucide="arrow-up-down"
-                                            class="sort-icon"></i></th>
-                                    <th class="sortable-th" data-sort="course">Course <i data-lucide="arrow-up-down"
-                                            class="sort-icon"></i></th>
-                                    <th>Semester</th>
-                                    <th>Room</th>
-                                    <th>Seat</th>
+                                    <th class="sortable-th" data-sort="name">Student Name <i data-lucide="arrow-up-down" class="sort-icon"></i></th>
+                                    <th class="sortable-th" data-sort="roll">Roll Number <i data-lucide="arrow-up-down" class="sort-icon"></i></th>
+                                    <th class="sortable-th" data-sort="erp">ERP ID <i data-lucide="arrow-up-down" class="sort-icon"></i></th>
+                                    <th class="sortable-th" data-sort="course">Course / Programme <i data-lucide="arrow-up-down" class="sort-icon"></i></th>
+                                    <th>Sem / Year</th>
+                                    <th>Eligibility</th>
+                                    <th>Room & Seat</th>
+                                    <th>Actions</th>
                                 </tr>
                             </thead>
-                            <tbody id="student-table-body">
+                            <tbody id="student-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================== -->
+            <!-- VIEW: REPORTS & PRINTABLE SLIPS                -->
+            <!-- ============================================== -->
+            <div id="view-reports" class="view-section hidden">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+                    <div>
+                        <h3>Examination Reports & Student Slips</h3>
+                        <p style="font-size:0.85rem; color:var(--text-secondary);">Generate invigilator attendance sheets, building-wise summaries, and individual student seating slips with QR codes.</p>
+                    </div>
+                    <div style="display:flex; gap:0.75rem;">
+                        <button id="print-slips-btn" class="btn btn-primary">
+                            <i data-lucide="printer"></i> Print All Student Slips
+                        </button>
+                        <button id="export-attendance-btn" class="btn btn-secondary">
+                            <i data-lucide="file-check"></i> Export Attendance Sheets (PDF)
+                        </button>
+                    </div>
+                </div>
+
+                <div class="panel" style="margin-bottom:1.5rem;">
+                    <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center;">
+                        <h4>Seating Slips Preview (with QR Code)</h4>
+                        <div style="display:flex; gap:0.5rem; align-items:center;">
+                            <input type="text" id="slip-search-filter" class="glass-input" placeholder="Filter student slips..." style="max-width:220px;">
+                        </div>
+                    </div>
+                    <div class="panel-body">
+                        <div id="slips-container" class="slips-grid">
+                            <div class="empty-state">Generate or load an allocation to view printable student seating slips.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================== -->
+            <!-- VIEW: AUDIT TRAIL                              -->
+            <!-- ============================================== -->
+            <div id="view-audit" class="view-section hidden">
+                <div class="panel">
+                    <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center;">
+                        <h3>Administrative Security Audit Trail</h3>
+                        <button id="refresh-audit-btn" class="btn btn-secondary btn-sm"><i data-lucide="refresh-cw"></i> Refresh</button>
+                    </div>
+                    <div class="panel-body">
+                        <table class="student-table" id="audit-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Action</th>
+                                    <th>Details</th>
+                                    <th>User</th>
+                                    <th>Timestamp</th>
+                                </tr>
+                            </thead>
+                            <tbody id="audit-table-body">
+                                <tr><td colspan="5" class="empty-state">Loading audit events...</td></tr>
                             </tbody>
                         </table>
                     </div>
                 </div>
             </div>
 
-            <!-- System Data View -->
-            <div id="view-data" class="view-section hidden">
-                <div class="panel">
-                    <div class="panel-header">
-                        <h3>System Data Summary</h3>
-                    </div>
-                    <div class="panel-body data-summary" id="data-summary">
-                        Loading...
-                    </div>
-                </div>
-            </div>
-
-            <!-- Settings View -->
+            <!-- ============================================== -->
+            <!-- VIEW: SETTINGS & USERS                         -->
+            <!-- ============================================== -->
             <div id="view-settings" class="view-section hidden">
                 <div class="settings-container">
-
-
-
                     <div class="panel settings-panel">
                         <div class="panel-header">
-                            <h3><i data-lucide="info"
-                                    style="width:20px;height:20px;vertical-align:middle;margin-right:0.5rem;"></i>About
-                                UniAlign AI</h3>
+                            <h3><i data-lucide="users" style="width:20px;height:20px;margin-right:0.5rem;"></i>System Users & Roles</h3>
+                        </div>
+                        <div class="panel-body">
+                            <table class="student-table" style="margin-bottom:1.5rem;">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Email</th>
+                                        <th>Username</th>
+                                        <th>Role</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="users-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="panel settings-panel" style="margin-top:1.5rem;">
+                        <div class="panel-header">
+                            <h3><i data-lucide="info" style="width:20px;height:20px;margin-right:0.5rem;"></i>System Diagnostics & Architecture</h3>
                         </div>
                         <div class="panel-body">
                             <div class="about-info">
-                                <p><strong>Version:</strong> 2.0.0</p>
-                                <p><strong>Engine:</strong> AI-powered allocation with dual 2D array matrix</p>
-                                <p><strong>Data Sources:</strong> CSV / JSON file upload</p>
-                                <p><strong>PDF Export:</strong> Room charts, seating grids, QR verification</p>
+                                <p><strong>System Name:</strong> UNIALIGN AI — College Examination Seating Management System</p>
+                                <p><strong>Version:</strong> 3.0.0 Production Upgrade</p>
+                                <p><strong>Allocation Engine:</strong> Graph-Based Greedy Allocator with Bounded Retries & Intra/Inter-Bench Adjacency</p>
+                                <p><strong>Hard Constraint:</strong> Zero same-course adjacency on 1-, 2-, and 3-seater benches</p>
+                                <p><strong>AI Integration:</strong> Google Gemini 2.5 Flash with Offline Expert Diagnostic Fallback</p>
+                                <p><strong>Database:</strong> SQLite with disk persistence (server/unialign.db)</p>
                             </div>
                         </div>
                     </div>
@@ -557,59 +844,549 @@
             <!-- App Footer -->
             <footer class="app-footer">
                 <div class="footer-divider"></div>
-                <div class="footer-content">
-                    <div class="footer-brand">
-                        <div class="footer-logo">
-                            <i data-lucide="cpu" style="width:18px;height:18px;color:var(--accent-primary);"></i>
-                            <span>UniAlign AI</span>
-                        </div>
-                        <p class="footer-desc">AI Driven University Seating & Room Allocation System with smart sorting,
-                            room visualization, and constraint-based optimization.</p>
-                    </div>
-                    <div class="footer-contributors">
-                        <h4 class="footer-section-title">
-                            <i data-lucide="code-2" style="width:16px;height:16px;"></i>
-                            Developers
-                        </h4>
-                        <div class="contributors-grid">
-                            <div class="contributor-card">
-                                <div class="contributor-avatar">Mk</div>
-                                <div class="contributor-info">
-                                    <span class="contributor-name">Mayank Kashyap</span>
-                                </div>
-                            </div>
-                            <div class="contributor-card">
-                                <div class="contributor-avatar">MK</div>
-                                <div class="contributor-info">
-                                    <span class="contributor-name">Mayank Kumar</span>
-                                </div>
-                            </div>
-                            <div class="contributor-card">
-                                <div class="contributor-avatar">KT</div>
-                                <div class="contributor-info">
-                                    <span class="contributor-name">Kunal Tackwal</span>
-                                </div>
-                            </div>
-                            <div class="contributor-card">
-                                <div class="contributor-avatar">GK</div>
-                                <div class="contributor-info">
-                                    <span class="contributor-name">Gautam Kumar</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
                 <div class="footer-bottom">
-                    <p>&copy; 2026 UniAlign AI. All rights reserved.</p>
-                    <p class="footer-version">Built with <span style="color:#ef4444;"> by the UniAlign Team</span>
-                    </p>
+                    <p>&copy; 2026 UniAlign AI — Complete College Examination Seating Management System.</p>
+                    <p class="footer-version">Built for High-Stakes University Examinations</p>
                 </div>
             </footer>
-        </main>
+        
+            <!-- ============================================== -->
+            <!-- VIEW: ATTENDANCE                               -->
+            <!-- ============================================== -->
+            <div id="view-attendance" class="view-section hidden">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;">
+                    <div>
+                        <h3>Student Attendance Register</h3>
+                        <p style="font-size:0.85rem;color:var(--text-secondary);">Mark and track student attendance for each examination room.</p>
+                    </div>
+                </div>
+
+                <!-- Filters Panel -->
+                <div class="panel" style="margin-bottom:1.5rem;">
+                    <div class="panel-header"><h4>Select Examination & Room</h4></div>
+                    <div class="panel-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;">
+                        <div class="login-field">
+                            <label>Examination</label>
+                            <select id="att-exam-select" class="glass-select">
+                                <option value="">— Select Examination —</option>
+                            </select>
+                        </div>
+                        <div class="login-field">
+                            <label>Building</label>
+                            <select id="att-building-select" class="glass-select">
+                                <option value="">— All Buildings —</option>
+                            </select>
+                        </div>
+                        <div class="login-field">
+                            <label>Room</label>
+                            <select id="att-room-select" class="glass-select">
+                                <option value="">— All Rooms —</option>
+                            </select>
+                        </div>
+                        <div class="login-field">
+                            <label>Course Filter</label>
+                            <select id="att-course-filter" class="glass-select">
+                                <option value="">— All Courses —</option>
+                            </select>
+                        </div>
+                        <div class="login-field">
+                            <label>Status Filter</label>
+                            <select id="att-status-filter" class="glass-select">
+                                <option value="">— All Statuses —</option>
+                                <option value="Present">Present</option>
+                                <option value="Absent">Absent</option>
+                                <option value="Late">Late</option>
+                                <option value="Excused">Excused</option>
+                                <option value="Not Marked">Not Marked</option>
+                            </select>
+                        </div>
+                        <div class="login-field">
+                            <label>Search</label>
+                            <input type="text" id="att-search" class="glass-input" placeholder="Name, ERP, Roll No...">
+                        </div>
+                        <div style="display:flex;align-items:flex-end;gap:0.5rem;">
+                            <button id="att-load-btn" class="btn btn-primary" style="width:100%;">
+                                <i data-lucide="refresh-cw"></i> Load Register
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Attendance Summary Pills -->
+                <div id="att-summary-row" class="hidden" style="flex-wrap:wrap;gap:0.75rem;margin-bottom:1.5rem;">
+                    <div class="metric-card" style="flex:1;min-width:120px;padding:0.75rem 1rem;">
+                        <div class="metric-data"><h3>Expected</h3><p id="att-sum-total" style="color:#6366f1;">0</p></div>
+                    </div>
+                    <div class="metric-card" style="flex:1;min-width:120px;padding:0.75rem 1rem;border-color:rgba(16,185,129,0.4);">
+                        <div class="metric-data"><h3>Present</h3><p id="att-sum-present" style="color:#10b981;">0</p></div>
+                    </div>
+                    <div class="metric-card" style="flex:1;min-width:120px;padding:0.75rem 1rem;border-color:rgba(239,68,68,0.4);">
+                        <div class="metric-data"><h3>Absent</h3><p id="att-sum-absent" style="color:#ef4444;">0</p></div>
+                    </div>
+                    <div class="metric-card" style="flex:1;min-width:120px;padding:0.75rem 1rem;border-color:rgba(245,158,11,0.4);">
+                        <div class="metric-data"><h3>Late</h3><p id="att-sum-late" style="color:#f59e0b;">0</p></div>
+                    </div>
+                    <div class="metric-card" style="flex:1;min-width:120px;padding:0.75rem 1rem;">
+                        <div class="metric-data"><h3>Excused</h3><p id="att-sum-excused">0</p></div>
+                    </div>
+                    <div class="metric-card" style="flex:1;min-width:120px;padding:0.75rem 1rem;">
+                        <div class="metric-data"><h3>Not Marked</h3><p id="att-sum-notmarked" style="color:#94a3b8;">0</p></div>
+                    </div>
+                    <div class="metric-card" style="flex:1;min-width:120px;padding:0.75rem 1rem;border-color:rgba(99,102,241,0.4);">
+                        <div class="metric-data"><h3>Attendance %</h3><p id="att-sum-percent" style="color:#6366f1;">0%</p></div>
+                    </div>
+                </div>
+
+                <!-- Bulk Actions -->
+                <div id="att-bulk-actions" class="panel hidden" style="margin-bottom:1rem;">
+                    <div class="panel-body" style="display:flex;flex-wrap:wrap;gap:0.75rem;padding:0.75rem 1rem;align-items:center;">
+                        <span style="font-size:0.85rem;color:var(--text-secondary);font-weight:500;"><span id="att-selected-count">0</span> selected</span>
+                        <button id="att-mark-all-present" class="btn btn-secondary btn-sm" style="border-color:#10b981;color:#10b981;">
+                            <i data-lucide="check-square"></i> Mark All Present
+                        </button>
+                        <button id="att-mark-sel-present" class="btn btn-secondary btn-sm" style="border-color:#10b981;color:#10b981;">
+                            <i data-lucide="user-check"></i> Mark Selected Present
+                        </button>
+                        <button id="att-mark-sel-absent" class="btn btn-secondary btn-sm" style="border-color:#ef4444;color:#ef4444;">
+                            <i data-lucide="user-x"></i> Mark Selected Absent
+                        </button>
+                        <button id="att-reset-sel" class="btn btn-secondary btn-sm">
+                            <i data-lucide="rotate-ccw"></i> Reset Selected
+                        </button>
+                        <div style="flex:1;"></div>
+                        <button id="att-export-csv" class="btn btn-secondary btn-sm"><i data-lucide="download"></i> CSV</button>
+                        <button id="att-export-pdf" class="btn btn-secondary btn-sm"><i data-lucide="file-text"></i> PDF</button>
+                    </div>
+                </div>
+
+                <!-- Attendance Table -->
+                <div class="panel">
+                    <div class="panel-header" style="display:flex;justify-content:space-between;align-items:center;">
+                        <h4>Attendance Register</h4>
+                        <span id="att-record-count" style="font-size:0.8rem;color:var(--text-muted);">No records loaded</span>
+                    </div>
+                    <div class="panel-body" style="padding:0;overflow-x:auto;">
+                        <table class="data-table" style="min-width:900px;">
+                            <thead>
+                                <tr>
+                                    <th style="width:36px;"><input type="checkbox" id="att-select-all"></th>
+                                    <th>Student Name</th>
+                                    <th>ERP ID</th>
+                                    <th>Roll No.</th>
+                                    <th>Course</th>
+                                    <th>Room</th>
+                                    <th>Seat</th>
+                                    <th>Status</th>
+                                    <th>Remarks</th>
+                                    <th>Updated</th>
+                                </tr>
+                            </thead>
+                            <tbody id="att-table-body">
+                                <tr><td colspan="10" class="empty-state">Select an examination and click "Load Register" to begin.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div></main>
     </div>
 
-    <!-- Toast Notification -->
-    <div id="toast-container" class="toast-container"></div>
+    <!-- AI Assistant Sliding Drawer -->
+    <div id="ai-drawer" class="ai-drawer">
+        <div class="ai-drawer-header">
+            <div style="display:flex; align-items:center; gap:0.6rem;">
+                <i data-lucide="sparkles" style="color:#ec4899;"></i>
+                <h3 style="font-size:1.1rem; color:var(--text-primary); margin:0;">AI Seating Controller</h3>
+            </div>
+            <button id="close-ai-drawer-btn" class="close-modal" style="position:static;"><i data-lucide="x"></i></button>
+        </div>
+        <div class="ai-drawer-body">
+            <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:0.75rem; padding:1rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+                    <span class="ai-pill-tag"><i data-lucide="cpu" style="width:12px;height:12px;"></i> Intelligent Diagnostics</span>
+                    <span id="ai-source-badge" style="font-size:0.72rem; color:var(--text-muted);">Gemini Ready / Local</span>
+                </div>
+                <button id="ask-ai-explain-btn" class="btn btn-primary" style="width:100%; justify-content:center;">
+                    <i data-lucide="message-square"></i> Analyze Current Seating Plan
+                </button>
+            </div>
+
+            <div id="ai-output-box" style="background:rgba(0,0,0,0.3); border:1px solid var(--border-color); border-radius:0.75rem; padding:1.25rem; font-size:0.88rem; line-height:1.6; color:#e2e8f0;">
+                Click 'Analyze Current Seating Plan' to receive automated constraint diagnostics, bench distribution analysis, and superintendent recommendations.
+            </div>
+
+            <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:0.75rem; padding:1rem;">
+                <h4 style="font-size:0.9rem; margin-bottom:0.5rem; color:var(--text-primary);">Room Recommendation Engine</h4>
+                <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.75rem;">Enter candidate cohort size to calculate optimal room selections:</p>
+                <div style="display:flex; gap:0.5rem;">
+                    <input type="number" id="ai-cohort-input" class="glass-input" value="400" placeholder="Number of candidates">
+                    <button id="ai-suggest-rooms-btn" class="btn btn-secondary">Suggest</button>
+                </div>
+                <div id="ai-suggestion-result" style="margin-top:0.75rem; font-size:0.82rem; color:var(--text-secondary);"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Student Detail & Reassign Modal -->
+    <div id="student-modal" class="modal hidden">
+        <div class="modal-content glass-panel" style="max-width:540px;">
+            <button class="close-modal" id="close-modal"><i data-lucide="x"></i></button>
+            <div class="modal-header">
+                <div class="modal-avatar" id="modal-avatar">A</div>
+                <div>
+                    <h3 id="modal-student-name">Student Details</h3>
+                    <p class="modal-subtitle" id="modal-student-email">--</p>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div class="detail-row">
+                    <span class="detail-label">ERP ID</span>
+                    <span class="detail-value" id="modal-student-erp">--</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Roll Number</span>
+                    <span class="detail-value" id="modal-student-roll">--</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Course / Programme</span>
+                    <span class="detail-value" id="modal-student-exam">--</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Allocated Building & Room</span>
+                    <span class="detail-value" id="modal-student-room-bldg">--</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Allocated Seat Code</span>
+                    <span class="detail-value" id="modal-student-seat-code" style="font-weight:800; color:#38bdf8;">--</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Seat Lock Status</span>
+                    <span class="detail-value" id="modal-student-lock-status">Unlocked</span>
+                </div>
+            </div>
+            <div style="display:flex; justify-content:space-between; margin-top:1.5rem; gap:0.75rem; border-top:1px solid rgba(255,255,255,0.08); padding-top:1rem;">
+                <button id="modal-toggle-lock-btn" class="btn btn-secondary btn-sm">
+                    <i data-lucide="lock"></i> Toggle Seat Lock
+                </button>
+                <button id="modal-open-reassign-btn" class="btn btn-primary btn-sm">
+                    <i data-lucide="arrow-right-left"></i> Reassign Seat
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Controlled Manual Seat Reassignment Modal -->
+    <div id="reassign-modal" class="modal hidden">
+        <div class="modal-content glass-panel" style="max-width:520px;">
+            <button class="close-modal" id="close-reassign-modal"><i data-lucide="x"></i></button>
+            <div class="modal-header">
+                <div>
+                    <h3>Manual Seat Reassignment</h3>
+                    <p class="modal-subtitle">Assign student to another seat with real-time adjacency validation.</p>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div id="reassign-student-summary" style="background:rgba(255,255,255,0.03); padding:0.75rem; border-radius:0.5rem; margin-bottom:1rem; font-size:0.85rem;">
+                    Student: <strong id="reassign-student-name">--</strong> (<span id="reassign-student-course">--</span>)
+                </div>
+                <div class="login-field" style="margin-bottom:1rem;">
+                    <label>Target Classroom</label>
+                    <select id="reassign-target-room" class="glass-select" style="width:100%;"></select>
+                </div>
+                <div class="login-field" style="margin-bottom:1rem;">
+                    <label>Target Seat Code (e.g. R1-B2-S1)</label>
+                    <select id="reassign-target-seat" class="glass-select" style="width:100%;"></select>
+                </div>
+                <div id="reassign-validation-error" class="capacity-shortage-alert hidden" style="margin-top:0.75rem;">
+                    <i data-lucide="alert-circle"></i>
+                    <span id="reassign-validation-text">Invalid assignment.</span>
+                </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:0.75rem; margin-top:1.5rem;">
+                <button id="cancel-reassign-btn" class="btn btn-secondary">Cancel</button>
+                <button id="save-reassign-btn" class="btn btn-primary">Confirm & Reassign</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Building Modal -->
+    <div id="building-modal" class="modal hidden">
+        <div class="modal-content glass-panel" style="max-width:480px;">
+            <button class="close-modal" id="close-bldg-modal"><i data-lucide="x"></i></button>
+            <div class="modal-header">
+                <h3 id="bldg-modal-title">Add Campus Building</h3>
+            </div>
+            <form id="building-form" class="modal-body" style="display:flex; flex-direction:column; gap:1rem;">
+                <input type="hidden" id="bldg-id-input">
+                <div class="login-field">
+                    <label>Building Code (Unique)</label>
+                    <input type="text" id="bldg-code-input" class="glass-input" placeholder="e.g. BLD-SOEC" required>
+                </div>
+                <div class="login-field">
+                    <label>Building Name</label>
+                    <input type="text" id="bldg-name-input" class="glass-input" placeholder="e.g. School of Engineering" required>
+                </div>
+                <div class="login-field">
+                    <label>Location / Campus Wing</label>
+                    <input type="text" id="bldg-location-input" class="glass-input" placeholder="e.g. East Campus">
+                </div>
+                <div class="login-field">
+                    <label>Number of Floors</label>
+                    <input type="number" id="bldg-floors-input" class="glass-input" value="3" min="1" max="10" required>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:0.75rem; margin-top:1rem;">
+                    <button type="button" id="cancel-bldg-btn" class="btn btn-secondary">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Building</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Classroom & Bench Modal -->
+    <div id="room-modal" class="modal hidden">
+        <div class="modal-content glass-panel" style="max-width:540px;">
+            <button class="close-modal" id="close-room-modal"><i data-lucide="x"></i></button>
+            <div class="modal-header">
+                <h3 id="room-modal-title">Add Classroom & Bench Configuration</h3>
+            </div>
+            <form id="room-form" class="modal-body" style="display:flex; flex-direction:column; gap:1rem;">
+                <input type="hidden" id="room-id-input">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+                    <div class="login-field">
+                        <label>Room Number / Code</label>
+                        <input type="text" id="room-code-input" class="glass-input" placeholder="e.g. 101" required>
+                    </div>
+                    <div class="login-field">
+                        <label>Building</label>
+                        <select id="room-bldg-select" class="glass-select" required></select>
+                    </div>
+                </div>
+                <div class="login-field">
+                    <label>Classroom Name / Title</label>
+                    <input type="text" id="room-name-input" class="glass-input" placeholder="e.g. Main Hall 101" required>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.75rem;">
+                    <div class="login-field">
+                        <label>Floor (0=G)</label>
+                        <input type="number" id="room-floor-input" class="glass-input" value="0" min="0" max="10" required>
+                    </div>
+                    <div class="login-field">
+                        <label>Rows (Benches)</label>
+                        <input type="number" id="room-rows-input" class="glass-input" value="5" min="1" max="30" required>
+                    </div>
+                    <div class="login-field">
+                        <label>Columns</label>
+                        <input type="number" id="room-cols-input" class="glass-input" value="5" min="1" max="20" required>
+                    </div>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+                    <div class="login-field">
+                        <label>Seating Capacity per Bench</label>
+                        <select id="room-bench-cap-select" class="glass-select">
+                            <option value="1">1 Student per Bench (Single)</option>
+                            <option value="2" selected>2 Students per Bench (Double)</option>
+                            <option value="3">3 Students per Bench (Triple)</option>
+                        </select>
+                    </div>
+                    <div class="login-field">
+                        <label>Physical Aisle After Column</label>
+                        <input type="number" id="room-aisle-input" class="glass-input" value="0" min="0" max="10" placeholder="0 = None">
+                    </div>
+                </div>
+                <div style="background:rgba(255,255,255,0.03); padding:0.6rem 0.8rem; border-radius:0.5rem; font-size:0.85rem;">
+                    Calculated Total Student Capacity: <strong id="room-calculated-capacity" style="color:#38bdf8;">50 seats</strong>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:0.75rem; margin-top:1rem;">
+                    <button type="button" id="cancel-room-btn" class="btn btn-secondary">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Classroom</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Examination Modal -->
+    <div id="exam-modal" class="modal hidden">
+        <div class="modal-content glass-panel" style="max-width:540px;">
+            <button class="close-modal" id="close-exam-modal"><i data-lucide="x"></i></button>
+            <div class="modal-header">
+                <h3 id="exam-modal-title">Create Examination</h3>
+            </div>
+            <form id="exam-form" class="modal-body" style="display:flex; flex-direction:column; gap:1rem;">
+                <input type="hidden" id="exam-id-input">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+                    <div class="login-field">
+                        <label>Exam Code</label>
+                        <input type="text" id="exam-code-input" class="glass-input" placeholder="e.g. MID-2026-S1" required>
+                    </div>
+                    <div class="login-field">
+                        <label>Examination Date</label>
+                        <input type="date" id="exam-date-input" class="glass-input" required>
+                    </div>
+                </div>
+                <div class="login-field">
+                    <label>Examination Title / Name</label>
+                    <input type="text" id="exam-name-input" class="glass-input" placeholder="e.g. Spring 2026 Mid-Semester Exam" required>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.75rem;">
+                    <div class="login-field">
+                        <label>Session</label>
+                        <select id="exam-session-select" class="glass-select">
+                            <option value="Morning">Morning</option>
+                            <option value="Afternoon">Afternoon</option>
+                            <option value="Evening">Evening</option>
+                        </select>
+                    </div>
+                    <div class="login-field">
+                        <label>Start Time</label>
+                        <input type="time" id="exam-start-time" class="glass-input" value="09:30" required>
+                    </div>
+                    <div class="login-field">
+                        <label>End Time</label>
+                        <input type="time" id="exam-end-time" class="glass-input" value="12:30" required>
+                    </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.75rem;">
+                    <div class="login-field">
+                        <label>Exam Type</label>
+                        <select id="exam-type-select" class="glass-select">
+                            <option value="Mid-Semester">Mid-Semester</option>
+                            <option value="End-Semester">End-Semester</option>
+                            <option value="Internal">Internal</option>
+                            <option value="Supplementary">Supplementary</option>
+                            <option value="Mock">Mock / Practice</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="login-field">
+                        <label>Academic Year</label>
+                        <input type="text" id="exam-acad-year" class="glass-input" placeholder="e.g. 2025-2026">
+                    </div>
+                    <div class="login-field">
+                        <label>Semester</label>
+                        <select id="exam-semester-select" class="glass-select">
+                            <option value="">— All Semesters —</option>
+                            <option value="1">Semester 1</option>
+                            <option value="2">Semester 2</option>
+                            <option value="3">Semester 3</option>
+                            <option value="4">Semester 4</option>
+                            <option value="5">Semester 5</option>
+                            <option value="6">Semester 6</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="login-field">
+                    <label>Department / Course</label>
+                    <input type="text" id="exam-dept-input" class="glass-input" placeholder="e.g. Computer Science, All Departments">
+                </div>
+                <div class="login-field">
+                    <label>Exam Status</label>
+                    <select id="exam-status-select" class="glass-select">
+                        <option value="Draft">Draft</option>
+                        <option value="Scheduled">Scheduled</option>
+                        <option value="Generated">Generated</option>
+                        <option value="Published">Published</option>
+                        <option value="Completed">Completed</option>
+                        <option value="Cancelled">Cancelled</option>
+                    </select>
+                </div>
+                <div class="login-field">
+                    <label>Description / Notes (optional)</label>
+                    <textarea id="exam-description" class="glass-input" rows="2" placeholder="Exam scope, special instructions, etc."></textarea>
+                </div>
+                <div class="login-field">
+                    <label>Instructions for Invigilators (optional)</label>
+                    <textarea id="exam-instructions" class="glass-input" rows="2" placeholder="Seating instructions, materials allowed, etc."></textarea>
+                </div>
+                <div style="display:flex;justify-content:flex-end;gap:0.75rem;margin-top:1rem;">
+                    <button type="button" id="cancel-exam-btn" class="btn btn-secondary">Cancel</button>
+                    <button type="submit" id="save-exam-btn" class="btn btn-primary"><i data-lucide="save"></i> Save Examination</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Student Edit Modal -->
+    <div id="student-edit-modal" class="modal hidden">
+        <div class="modal-content glass-panel" style="max-width:500px;">
+            <button class="close-modal" id="close-student-edit-modal"><i data-lucide="x"></i></button>
+            <div class="modal-header">
+                <h3 id="student-edit-modal-title">Student Record</h3>
+            </div>
+            <form id="student-edit-form" class="modal-body" style="display:flex; flex-direction:column; gap:1rem;">
+                <input type="hidden" id="student-edit-id">
+                <div class="login-field">
+                    <label>Full Name</label>
+                    <input type="text" id="student-edit-name" class="glass-input" required>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+                    <div class="login-field">
+                        <label>ERP ID (Unique)</label>
+                        <input type="text" id="student-edit-erp" class="glass-input" required>
+                    </div>
+                    <div class="login-field">
+                        <label>Roll Number</label>
+                        <input type="text" id="student-edit-roll" class="glass-input" required>
+                    </div>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+                    <div class="login-field">
+                        <label>Course / Programme</label>
+                        <select id="student-edit-course" class="glass-select"></select>
+                    </div>
+                    <div class="login-field">
+                        <label>Semester</label>
+                        <input type="number" id="student-edit-sem" class="glass-input" value="1" min="1" max="10">
+                    </div>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:0.75rem; margin-top:1rem;">
+                    <button type="button" id="cancel-student-edit-btn" class="btn btn-secondary">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Student</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Super Admin Access Request Approval Popup -->
+    <div id="access-request-modal" class="modal hidden" style="z-index: 10000;">
+        <div class="modal-content" style="max-width:500px; border: 1px solid rgba(99,102,241,0.5);">
+            <button class="close-modal" id="close-access-req-modal"><i data-lucide="x"></i></button>
+            <div class="modal-header">
+                <h3 style="display:flex; align-items:center; gap:0.5rem;">
+                    <i data-lucide="shield-alert" style="color:#f59e0b;"></i>
+                    New Custom Account Login Request
+                </h3>
+            </div>
+            <div class="modal-body" style="display:flex; flex-direction:column; gap:1rem;">
+                <p style="font-size:0.86rem; color:var(--text-secondary);">
+                    A custom account is requesting access to the Examination Portal. Review their details and choose whether to allow or deny access.
+                </p>
+                <div style="background:rgba(15,23,42,0.7); border:1px solid var(--border-color); border-radius:0.75rem; padding:0.9rem; display:grid; grid-template-columns:1fr 1fr; gap:0.6rem; font-size:0.85rem;">
+                    <div><span style="color:var(--text-muted);">Name:</span><br><strong id="req-user-name">--</strong></div>
+                    <div><span style="color:var(--text-muted);">Username:</span><br><code id="req-user-username">--</code></div>
+                    <div style="grid-column:1 / -1;"><span style="color:var(--text-muted);">Email:</span><br><strong id="req-user-email">--</strong></div>
+                    <div style="grid-column:1 / -1;"><span style="color:var(--text-muted);">Requested At:</span> <span id="req-user-time">--</span></div>
+                </div>
+                <div class="login-field">
+                    <label>Assign Role &amp; Permissions (if Allowed)</label>
+                    <select id="req-assign-role" class="glass-select">
+                        <option value="invigilator">Invigilator (Restricted: View Duties, Seating &amp; Attendance)</option>
+                        <option value="coe">COE (Manage Exams, Schedules, Allocations &amp; Publish)</option>
+                        <option value="dean">Dean (Full Admin Access)</option>
+                        <option value="pvc">PVC (Full Admin Access)</option>
+                        <option value="superadmin">Super Admin (Full Access)</option>
+                    </select>
+                </div>
+                <input type="hidden" id="req-user-id">
+                <div style="display:flex; justify-content:flex-end; gap:0.75rem; margin-top:0.5rem;">
+                    <button type="button" id="deny-access-req-btn" class="btn btn-secondary" style="color:#ef4444; border-color:#ef4444;">
+                        <i data-lucide="x-circle"></i> Deny Access
+                    </button>
+                    <button type="button" id="allow-access-req-btn" class="btn btn-primary" style="background:linear-gradient(135deg,#10b981,#059669);">
+                        <i data-lucide="check-circle"></i> Allow &amp; Grant Role
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Hover Tooltip -->
     <div id="student-tooltip" class="student-tooltip hidden">
@@ -634,66 +1411,22 @@
             <span class="tooltip-value" id="tooltip-course">--</span>
         </div>
         <div class="tooltip-row">
-            <span class="tooltip-label">Semester</span>
-            <span class="tooltip-value" id="tooltip-semester">--</span>
+            <span class="tooltip-label">Building / Room</span>
+            <span class="tooltip-value" id="tooltip-room">--</span>
         </div>
         <div class="tooltip-row">
-            <span class="tooltip-label">Department</span>
-            <span class="tooltip-value" id="tooltip-department">--</span>
+            <span class="tooltip-label">Seat Code</span>
+            <span class="tooltip-value" id="tooltip-seat">--</span>
         </div>
     </div>
 
-    <!-- Student Detail Modal -->
-    <div id="student-modal" class="modal hidden">
-        <div class="modal-content glass-panel">
-            <button class="close-modal" id="close-modal"><i data-lucide="x"></i></button>
-            <div class="modal-header">
-                <div class="modal-avatar" id="modal-avatar">A</div>
-                <div>
-                    <h3 id="modal-student-name">Student Details</h3>
-                    <p class="modal-subtitle" id="modal-student-email">--</p>
-                </div>
-            </div>
-            <div class="modal-body">
-                <div class="detail-row">
-                    <span class="detail-label">Student ID</span>
-                    <span class="detail-value" id="modal-student-id">--</span>
-                </div>
-                <div class="detail-row">
-                    <span class="detail-label">Roll Number</span>
-                    <span class="detail-value" id="modal-student-roll">--</span>
-                </div>
-                <div class="detail-row">
-                    <span class="detail-label">ERP ID</span>
-                    <span class="detail-value" id="modal-student-erp">--</span>
-                </div>
-                <div class="detail-row">
-                    <span class="detail-label">Exam Course</span>
-                    <span class="detail-value" id="modal-student-exam">--</span>
-                </div>
-                <div class="detail-row">
-                    <span class="detail-label">Department</span>
-                    <span class="detail-value" id="modal-student-dept">--</span>
-                </div>
-                <div class="detail-row">
-                    <span class="detail-label">Semester</span>
-                    <span class="detail-value" id="modal-student-sem">--</span>
-                </div>
-                <div class="detail-row">
-                    <span class="detail-label">Email</span>
-                    <span class="detail-value" id="modal-student-email-detail">--</span>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Print-Friendly Seating Chart (hidden, shown on print) -->
+    <!-- Print Container (Shown only on @media print) -->
     <div id="print-container" class="print-container"></div>
 
-    <!-- Scripts -->
-    <script type="module" src="js/allocator.js"></script>
-    <script type="module" src="js/fileParser.js"></script>
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Application Script Entry Point -->
     <script type="module" src="js/app.js"></script>
 </body>
-
 </html>

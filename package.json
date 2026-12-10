@@ -1,10 +1,12 @@
 {
   "name": "unialign",
-  "version": "1.0.0",
+  "version": "3.0.0",
+  "description": "UNIALIGN AI — Complete College Examination Seating Management System",
   "private": true,
   "scripts": {
     "start": "node server/app.js",
     "dev": "node server/app.js",
+    "test": "node tests/test_allocation_system.js",
     "install:server": "cd server && npm install",
     "postinstall": "cd server && npm install"
   }

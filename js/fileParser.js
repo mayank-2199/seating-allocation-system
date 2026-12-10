@@ -1,32 +1,7 @@
 /**
- * File Parser Module — CSV & JSON Parser with Validation
- * Parses uploaded student and room data files for UniAlign AI.
+ * fileParser.js — High-Fidelity CSV, Excel (.xlsx, .xls) & JSON Parser with Row-Level Validation
+ * Supports UNIALIGN AI Examination Seating Management System.
  */
-
-/**
- * Parse CSV text into an array of objects.
- * Handles quoted fields, commas inside quotes, and newlines.
- */
-function parseCSV(text) {
-    const lines = text.trim().split(/\r?\n/);
-    if (lines.length < 2) throw new Error('CSV must have at least a header row and one data row.');
-
-    // Parse header
-    const headers = splitCSVLine(lines[0]).map(h => h.trim().toLowerCase().replace(/\s+/g, ''));
-
-    const rows = [];
-    for (let i = 1; i < lines.length; i++) {
-        const line = lines[i].trim();
-        if (!line) continue;
-        const values = splitCSVLine(line);
-        const obj = {};
-        headers.forEach((header, idx) => {
-            obj[header] = (values[idx] || '').trim();
-        });
-        rows.push(obj);
-    }
-    return rows;
-}
 
 /**
  * Split a single CSV line into fields, respecting quoted strings.
@@ -57,17 +32,43 @@ function splitCSVLine(line) {
 }
 
 /**
- * Normalize various header name variations to canonical field names.
+ * Parse CSV text into an array of objects.
+ */
+function parseCSV(text) {
+    const lines = text.trim().split(/\r?\n/);
+    if (lines.length < 2) throw new Error('CSV must have at least a header row and one data row.');
+
+    // Parse header row
+    const headers = splitCSVLine(lines[0]).map(h => h.trim().toLowerCase().replace(/[\s_\-\.]+/g, ''));
+
+    const rows = [];
+    for (let i = 1; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+        const values = splitCSVLine(line);
+        const obj = {};
+        headers.forEach((header, idx) => {
+            obj[header] = (values[idx] || '').trim();
+        });
+        rows.push(obj);
+    }
+    return rows;
+}
+
+/**
+ * Normalize variations of column headers to standard canonical keys.
  */
 function normalizeStudentField(key) {
-    const k = key.toLowerCase().replace(/[\s_\-\.]+/g, '');
+    const k = (key || '').toLowerCase().replace(/[\s_\-\.]+/g, '');
     const map = {
-        'name': 'name', 'fullname': 'name', 'studentname': 'name',
+        'name': 'name', 'fullname': 'name', 'studentname': 'name', 'student': 'name',
         'rollnumber': 'rollNumber', 'rollno': 'rollNumber', 'roll': 'rollNumber', 'rollnum': 'rollNumber',
-        'erpid': 'erpId', 'erp': 'erpId', 'erpno': 'erpId',
-        'examid': 'examId', 'exam': 'examId', 'courseid': 'examId', 'course': 'examId', 'coursename': 'examId',
-        'department': 'department', 'dept': 'department',
+        'erpid': 'erpId', 'erp': 'erpId', 'erpno': 'erpId', 'enrollmentno': 'erpId', 'enrollment': 'erpId',
+        'examid': 'courseId', 'exam': 'courseId', 'courseid': 'courseId', 'course': 'courseId', 'coursename': 'courseId', 'programme': 'courseId',
+        'department': 'department', 'dept': 'department', 'branch': 'branch',
         'semester': 'semester', 'sem': 'semester',
+        'year': 'year',
+        'section': 'section', 'sec': 'section',
         'email': 'email', 'emailid': 'email', 'emailaddress': 'email',
         'id': 'id', 'studentid': 'id', 'sid': 'id'
     };
@@ -75,123 +76,210 @@ function normalizeStudentField(key) {
 }
 
 function normalizeRoomField(key) {
-    const k = key.toLowerCase().replace(/[\s_\-\.]+/g, '');
+    const k = (key || '').toLowerCase().replace(/[\s_\-\.]+/g, '');
     const map = {
         'name': 'name', 'roomname': 'name', 'room': 'name',
+        'roomcode': 'roomCode', 'code': 'roomCode', 'roomno': 'roomCode', 'number': 'roomCode',
+        'building': 'building', 'buildingname': 'building', 'bldg': 'building',
+        'buildingid': 'buildingId',
+        'floor': 'floor', 'floornumber': 'floor',
         'rows': 'rows', 'row': 'rows', 'numrows': 'rows',
         'cols': 'cols', 'columns': 'cols', 'col': 'cols', 'numcols': 'cols',
+        'benchcapacity': 'benchCapacity', 'capacityperbench': 'benchCapacity', 'benchcap': 'benchCapacity',
         'id': 'id', 'roomid': 'id'
     };
     return map[k] || key;
 }
 
 /**
- * Validate and normalize student data.
+ * Validate and normalize student data rows with exact row-level error reporting.
  */
 function validateStudents(rawRows) {
     const errors = [];
-    const students = [];
-
-    if (!rawRows || rawRows.length === 0) {
-        return { students: [], errors: ['No student data found in the file.'] };
-    }
-
-    // Check if we have the required fields
-    const sampleKeys = Object.keys(rawRows[0]);
-    const normalizedKeys = sampleKeys.map(k => normalizeStudentField(k));
-    const hasName = normalizedKeys.includes('name');
-    
-    if (!hasName) {
-        errors.push('Missing required field: "name". Please check your CSV/JSON headers.');
-    }
-
-    // Collect all unique course/exam IDs for auto-generating course data
+    const validStudents = [];
+    const rejectedRows = [];
+    const seenErpIds = new Set();
+    const seenRollNumbers = new Set();
     const courseSet = new Set();
 
+    if (!rawRows || rawRows.length === 0) {
+        return { students: [], errors: ['No student records found in file.'], rejectedRows: [], courses: [] };
+    }
+
     rawRows.forEach((row, idx) => {
+        const rowNum = idx + 2; // header is row 1
         const normalized = {};
         Object.keys(row).forEach(key => {
-            normalized[normalizeStudentField(key)] = row[key];
+            normalized[normalizeStudentField(key)] = (row[key] !== undefined && row[key] !== null) ? String(row[key]).trim() : '';
         });
 
-        if (!normalized.name || normalized.name.trim() === '') {
-            errors.push(`Row ${idx + 1}: Missing student name.`);
+        const name = normalized.name || '';
+        const erpId = normalized.erpId || '';
+        const rollNumber = normalized.rollNumber || '';
+        const courseId = (normalized.courseId || 'general').toLowerCase().replace(/\s+/g, '_');
+
+        // Validation Checks
+        if (!name) {
+            const err = `Row ${rowNum}: Missing student full name.`;
+            errors.push(err);
+            rejectedRows.push({ row: rowNum, error: err, data: row });
             return;
         }
+
+        if (erpId && seenErpIds.has(erpId)) {
+            const err = `Row ${rowNum}: Duplicate ERP ID "${erpId}" found in uploaded file.`;
+            errors.push(err);
+            rejectedRows.push({ row: rowNum, error: err, data: row });
+            return;
+        }
+
+        if (rollNumber && seenRollNumbers.has(rollNumber)) {
+            const err = `Row ${rowNum}: Duplicate Roll Number "${rollNumber}" found in uploaded file.`;
+            errors.push(err);
+            rejectedRows.push({ row: rowNum, error: err, data: row });
+            return;
+        }
+
+        if (erpId) seenErpIds.add(erpId);
+        if (rollNumber) seenRollNumbers.add(rollNumber);
+        courseSet.add(courseId);
 
         const student = {
             id: normalized.id || `STU${1000 + idx}`,
-            name: normalized.name.trim(),
-            rollNumber: normalized.rollNumber || `ROLL${String(idx + 1).padStart(3, '0')}`,
-            erpId: normalized.erpId || `ERP${String(idx + 1).padStart(4, '0')}`,
-            examId: (normalized.examId || 'general').toLowerCase().replace(/\s+/g, '_'),
-            department: normalized.department || 'Unknown',
+            name,
+            rollNumber: rollNumber || `ROLL${String(idx + 1).padStart(3, '0')}`,
+            erpId: erpId || `ERP${String(idx + 1).padStart(4, '0')}`,
+            courseId,
+            examId: courseId, // backward-compatibility
+            department: normalized.department || normalized.branch || 'General Studies',
+            branch: normalized.branch || normalized.department || '',
             semester: parseInt(normalized.semester) || 1,
-            email: normalized.email || `${normalized.name.trim().toLowerCase().replace(/\s+/g, '.')}@university.edu`
+            year: parseInt(normalized.year) || Math.ceil((parseInt(normalized.semester) || 1) / 2),
+            section: normalized.section || 'A',
+            email: normalized.email || `${name.toLowerCase().replace(/[^a-z0-9]/g, '.')}@university.edu`,
+            isEligible: true,
+            status: 'active'
         };
 
-        courseSet.add(student.examId);
-        students.push(student);
+        validStudents.push(student);
     });
 
-    return { students, errors, courses: [...courseSet] };
+    return {
+        students: validStudents,
+        errors,
+        rejectedRows,
+        courses: Array.from(courseSet)
+    };
 }
 
 /**
- * Validate and normalize room data.
+ * Validate and normalize room data rows.
  */
 function validateRooms(rawRows) {
     const errors = [];
-    const rooms = [];
+    const validRooms = [];
+    const rejectedRows = [];
 
     if (!rawRows || rawRows.length === 0) {
-        return { rooms: [], errors: ['No room data found in the file.'] };
+        return { rooms: [], errors: ['No room records found in file.'], rejectedRows: [] };
     }
 
     rawRows.forEach((row, idx) => {
+        const rowNum = idx + 2;
         const normalized = {};
         Object.keys(row).forEach(key => {
-            normalized[normalizeRoomField(key)] = row[key];
+            normalized[normalizeRoomField(key)] = (row[key] !== undefined && row[key] !== null) ? String(row[key]).trim() : '';
         });
 
         const name = normalized.name || `Room ${idx + 1}`;
+        const roomCode = normalized.roomCode || normalized.id || `RM-${idx + 1}`;
         const rows = parseInt(normalized.rows);
         const cols = parseInt(normalized.cols);
+        const benchCapacity = parseInt(normalized.benchCapacity) || 2;
 
-        if (!rows || rows < 1) {
-            errors.push(`Room "${name}": Invalid rows value.`);
+        if (!rows || rows < 1 || rows > 30) {
+            const err = `Row ${rowNum} ("${name}"): Invalid number of rows (must be 1-30).`;
+            errors.push(err);
+            rejectedRows.push({ row: rowNum, error: err, data: row });
             return;
         }
-        if (!cols || cols < 1) {
-            errors.push(`Room "${name}": Invalid cols value.`);
+
+        if (!cols || cols < 1 || cols > 20) {
+            const err = `Row ${rowNum} ("${name}"): Invalid number of columns (must be 1-20).`;
+            errors.push(err);
+            rejectedRows.push({ row: rowNum, error: err, data: row });
             return;
         }
 
-        rooms.push({
-            id: normalized.id || `R-${String.fromCharCode(65 + idx)}${idx + 1}`,
-            name: name,
-            rows: rows,
-            cols: cols
+        if (benchCapacity < 1 || benchCapacity > 3) {
+            const err = `Row ${rowNum} ("${name}"): Seating capacity per bench must be 1, 2, or 3 students.`;
+            errors.push(err);
+            rejectedRows.push({ row: rowNum, error: err, data: row });
+            return;
+        }
+
+        const totalCapacity = rows * cols * benchCapacity;
+
+        validRooms.push({
+            id: normalized.id || roomCode,
+            roomCode,
+            name,
+            building: normalized.building || 'Main Building',
+            buildingId: normalized.buildingId || 'bldg-1',
+            floor: parseInt(normalized.floor) || 0,
+            rows,
+            cols,
+            benchCapacity,
+            totalCapacity,
+            isActive: true
         });
     });
 
-    return { rooms, errors };
+    return { rooms: validRooms, errors, rejectedRows };
 }
 
 /**
- * Main entry point: Parse a file (File object) and return structured data.
- * @param {File} file
- * @param {'students'|'rooms'} dataType
- * @returns {Promise<{data: any[], errors: string[], courses?: string[]}>}
+ * Main parser entry point: handles CSV, Excel (.xlsx/.xls), and JSON.
  */
 export async function parseFile(file, dataType = 'students') {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        
-        reader.onload = (e) => {
+    return new Promise((resolve) => {
+        const ext = file.name.split('.').pop().toLowerCase();
+
+        // Handle Excel (.xlsx, .xls)
+        if (ext === 'xlsx' || ext === 'xls') {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    if (typeof XLSX === 'undefined') {
+                        throw new Error('SheetJS library is not loaded. Please ensure internet access or script tags.');
+                    }
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    const rawRows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+
+                    if (dataType === 'rooms') {
+                        const res = validateRooms(rawRows);
+                        resolve({ data: res.rooms, errors: res.errors, rejectedRows: res.rejectedRows });
+                    } else {
+                        const res = validateStudents(rawRows);
+                        resolve({ data: res.students, errors: res.errors, rejectedRows: res.rejectedRows, courses: res.courses });
+                    }
+                } catch (err) {
+                    resolve({ data: [], errors: [`Excel Parse Error: ${err.message}`], rejectedRows: [] });
+                }
+            };
+            reader.onerror = () => resolve({ data: [], errors: ['Failed to read Excel file.'], rejectedRows: [] });
+            reader.readAsArrayBuffer(file);
+            return;
+        }
+
+        // Handle CSV or JSON
+        const textReader = new FileReader();
+        textReader.onload = (e) => {
             try {
                 const text = e.target.result;
-                const ext = file.name.split('.').pop().toLowerCase();
                 let rawRows;
 
                 if (ext === 'json') {
@@ -200,57 +288,55 @@ export async function parseFile(file, dataType = 'students') {
                 } else if (ext === 'csv') {
                     rawRows = parseCSV(text);
                 } else {
-                    resolve({ data: [], errors: [`Unsupported file type: .${ext}. Please use CSV or JSON.`] });
+                    resolve({ data: [], errors: [`Unsupported file format .${ext}. Please use CSV or Excel (.xlsx).`], rejectedRows: [] });
                     return;
                 }
 
                 if (dataType === 'rooms') {
-                    const result = validateRooms(rawRows);
-                    resolve({ data: result.rooms, errors: result.errors });
+                    const res = validateRooms(rawRows);
+                    resolve({ data: res.rooms, errors: res.errors, rejectedRows: res.rejectedRows });
                 } else {
-                    const result = validateStudents(rawRows);
-                    resolve({ data: result.students, errors: result.errors, courses: result.courses });
+                    const res = validateStudents(rawRows);
+                    resolve({ data: res.students, errors: res.errors, rejectedRows: res.rejectedRows, courses: res.courses });
                 }
             } catch (err) {
-                resolve({ data: [], errors: [`Failed to parse file: ${err.message}`] });
+                resolve({ data: [], errors: [`Failed to parse file: ${err.message}`], rejectedRows: [] });
             }
         };
-
-        reader.onerror = () => resolve({ data: [], errors: ['Failed to read the file. Please try again.'] });
-        reader.readAsText(file);
+        textReader.onerror = () => resolve({ data: [], errors: ['Failed to read file.'], rejectedRows: [] });
+        textReader.readAsText(file);
     });
 }
 
 /**
- * Generate course metadata from a list of course IDs.
+ * Generate course metadata from unique course IDs
  */
 export function generateCourseMetadata(courseIds) {
     const colorClasses = ['course-0badge', 'course-1badge', 'course-2badge', 'course-3badge'];
-    const extraColors = ['#8b5cf6', '#06b6d4', '#f97316', '#84cc16', '#e11d48', '#14b8a6'];
-
     return courseIds.map((id, idx) => ({
-        id: id,
+        id,
         name: id.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
-        colorClass: idx < colorClasses.length ? colorClasses[idx] : colorClasses[idx % colorClasses.length],
-        department: 'Imported',
-        code: id.toUpperCase().replace(/_/g, '').substring(0, 5),
-        count: 0 // will be computed from actual data
+        colorClass: colorClasses[idx % colorClasses.length],
+        department: 'Academic Affairs',
+        code: id.toUpperCase().replace(/_/g, '').substring(0, 6),
+        count: 0
     }));
 }
 
 /**
- * Generate a template CSV string for download.
+ * Templates for Download
  */
 export function getStudentTemplateCSV() {
-    return `name,rollNumber,erpId,course,department,semester,email
-John Doe,CS2024001,23BTCSE0100,Computer Science,Computer Science & Engineering,3,john.doe@university.edu
-Jane Smith,BBA2024001,23BBA0100,BBA,Business Administration,2,jane.smith@university.edu
-Rahul Kumar,BCOM2024001,23BCOM0100,B.Com,Commerce,4,rahul.kumar@university.edu`;
+    return `name,erpId,rollNumber,course,department,semester,year,section,email
+Aarav Sharma,23BTCSE0101,BTCSE23001,B.Tech CSE,Computer Science & Engineering,3,2,A,aarav.sharma@university.edu
+Ananya Patel,23BBA0102,BBA23001,BBA,Business Administration,3,2,A,ananya.patel@university.edu
+Rohan Gupta,23BCOM0103,BCOM23001,B.Com,Commerce,3,2,B,rohan.gupta@university.edu
+Ishaan Verma,23BCA0104,BCA23001,BCA,Computer Applications,3,2,A,ishaan.verma@university.edu`;
 }
 
 export function getRoomTemplateCSV() {
-    return `name,rows,cols
-Main Hall,10,10
-Lecture Theater 1,7,8
-Science Lab,5,6`;
+    return `name,roomCode,building,floor,rows,cols,benchCapacity
+Main Exam Hall 101,101,Main Building,1,6,5,2
+Computing Lab 204,204,SOEC Building,2,5,4,2
+Lecture Theater A,LTA,SOMC Building,0,7,6,3`;
 }
