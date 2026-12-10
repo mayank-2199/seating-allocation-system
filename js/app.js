@@ -229,6 +229,9 @@ function reconstructAllocationFromDb(dbAlloc) {
     // Group assignments by roomId
     const roomMap = new Map();
     for (const a of dbAlloc.assignments) {
+        if (!a.seatCode && a.seatRow && a.seatCol) {
+            a.seatCode = `R${a.seatRow}-B${a.seatCol}-S${a.seatIdx || 1}`;
+        }
         if (!roomMap.has(a.roomId)) roomMap.set(a.roomId, []);
         roomMap.get(a.roomId).push(a);
     }
@@ -236,6 +239,9 @@ function reconstructAllocationFromDb(dbAlloc) {
     const allocations = [];
     for (const [roomId, assignments] of roomMap.entries()) {
         const room = systemRooms.find(r => r.id === roomId) || { id: roomId, name: `Room ${roomId}`, rows: 5, cols: 5, bench_capacity: 2 };
+        assignments.forEach(a => {
+            if (!a.roomName) a.roomName = room.name || roomId;
+        });
         const bCap = room.benchCapacity || room.bench_capacity || 2;
         const capacity = room.rows * room.cols * bCap;
 
@@ -2169,11 +2175,12 @@ function renderReportsView() {
         const slip = document.createElement('div');
         slip.className = 'slip-card';
 
+        const seatCode = asg.seatCode || (asg.seatRow && asg.seatCol ? `R${asg.seatRow}-B${asg.seatCol}-S${asg.seatIdx || 1}` : 'N/A');
         let qrHtml = '';
         try {
             if (typeof qrcode !== 'undefined') {
                 const qr = qrcode(4, 'L');
-                qr.addData(`UNIALIGN-VERIFY:${asg.studentId}:${asg.erpId}:${asg.seatCode}:${examDate}`);
+                qr.addData(`UNIALIGN-VERIFY:${asg.studentId}:${asg.erpId}:${seatCode}:${examDate}`);
                 qr.make();
                 qrHtml = qr.createImgTag(3);
             }
@@ -2204,7 +2211,7 @@ function renderReportsView() {
             </div>
             <div class="slip-seat-highlight">
                 <div style="font-size:0.7rem; color:#1e40af; font-weight:600;">ALLOCATED SEAT NUMBER</div>
-                <div class="slip-seat-code">${asg.seatCode}</div>
+                <div class="slip-seat-code">${seatCode}</div>
             </div>
             <div class="slip-footer">
                 <span>Date: ${examDate}</span>

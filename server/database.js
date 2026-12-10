@@ -1265,9 +1265,12 @@ function getLatestAllocation() {
     const assignments = queryAll(`
         SELECT aa.id, aa.student_id AS studentId, aa.room_id AS roomId, aa.seat_row AS seatRow,
                aa.seat_col AS seatCol, aa.seat_idx AS seatIdx, aa.seat_id AS seatId, aa.is_locked AS isLocked,
+               ('R' || aa.seat_row || '-B' || aa.seat_col || '-S' || COALESCE(aa.seat_idx, 1)) AS seatCode,
+               r.name AS roomName,
                s.name AS studentName, s.roll_number AS rollNumber, s.erp_id AS erpId, s.exam_id AS examId, s.course_id AS courseId
         FROM allocation_assignments aa
         LEFT JOIN students s ON aa.student_id = s.id
+        LEFT JOIN rooms r ON aa.room_id = r.id
         WHERE aa.allocation_id = ?
     `, [alloc.id]);
     return { ...alloc, assignments };
