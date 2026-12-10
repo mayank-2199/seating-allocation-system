@@ -757,10 +757,17 @@
                 </div>
 
                 <div class="panel" style="margin-bottom:1.5rem;">
-                    <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center;">
-                        <h4>Seating Slips Preview (with QR Code)</h4>
-                        <div style="display:flex; gap:0.5rem; align-items:center;">
-                            <input type="text" id="slip-search-filter" class="glass-input" placeholder="Filter student slips..." style="max-width:220px;">
+                    <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+                        <div>
+                            <h4>Seating Slips Preview (with QR Code)</h4>
+                            <span id="slip-count-label" style="font-size:0.78rem; color:var(--text-muted);">0 slips</span>
+                        </div>
+                        <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+                            <select id="slip-room-filter" class="glass-select" style="min-width:190px;">
+                                <option value="">All Rooms</option>
+                            </select>
+                            <input type="text" id="slip-search-filter" class="glass-input" placeholder="Search name, ERP, roll, course..." style="max-width:220px;">
+                            <button id="show-all-slips-btn" class="btn btn-secondary btn-sm">Show All Slips</button>
                         </div>
                     </div>
                     <div class="panel-body">

@@ -1965,12 +1965,18 @@ function initReportsModule() {
         exportAttendanceSheetsPDF();
     });
 
-    document.getElementById('slip-search-filter')?.addEventListener('input', (e) => {
-        const q = e.target.value.toLowerCase().trim();
-        document.querySelectorAll('.slip-card').forEach(card => {
-            const text = card.textContent.toLowerCase();
-            card.style.display = (!q || text.includes(q)) ? 'flex' : 'none';
-        });
+    document.getElementById('slip-search-filter')?.addEventListener('input', () => {
+        renderReportsView();
+    });
+
+    document.getElementById('slip-room-filter')?.addEventListener('change', () => {
+        slipsDisplayLimit = 100;
+        renderReportsView();
+    });
+
+    document.getElementById('show-all-slips-btn')?.addEventListener('click', () => {
+        slipsDisplayLimit = Infinity;
+        renderReportsView();
     });
 
     // Export PDF Buttons in Allocation View
@@ -2095,28 +2101,84 @@ function populatePrintSlips() {
     return true;
 }
 
+let slipsDisplayLimit = 100;
+
 function renderReportsView() {
     const container = document.getElementById('slips-container');
     if (!container) return;
 
     if (!latestAllocationResult || latestAllocationResult.allocations.length === 0) {
         container.innerHTML = '<div class="empty-state">Generate seating plan first to view printable student seating slips.</div>';
+        const lbl = document.getElementById('slip-count-label');
+        if (lbl) lbl.textContent = '0 slips';
         return;
     }
 
+    // Populate room filter dropdown while preserving selection
+    const roomSelect = document.getElementById('slip-room-filter');
+    const selectedRoom = roomSelect?.value || '';
+    if (roomSelect) {
+        const totalAll = latestAllocationResult.allocations.reduce((s, a) => s + a.assignments.length, 0);
+        roomSelect.innerHTML = `<option value="">All Rooms (${totalAll} students)</option>` +
+            latestAllocationResult.allocations.map(a =>
+                `<option value="${a.room.id}">${a.room.room_code || a.room.id} (${a.assignments.length} students)</option>`
+            ).join('');
+        roomSelect.value = selectedRoom;
+    }
+
+    const query = (document.getElementById('slip-search-filter')?.value || '').toLowerCase().trim();
+    let allAssignments = latestAllocationResult.allocations.flatMap(a => a.assignments);
+
+    if (selectedRoom) {
+        allAssignments = allAssignments.filter(a => a.roomId === selectedRoom);
+    }
+    if (query) {
+        allAssignments = allAssignments.filter(a =>
+            (a.studentName || '').toLowerCase().includes(query) ||
+            (a.erpId || '').toLowerCase().includes(query) ||
+            (a.rollNumber || '').toLowerCase().includes(query) ||
+            (a.courseId || '').toLowerCase().includes(query) ||
+            (a.roomId || '').toLowerCase().includes(query) ||
+            (a.seatCode || '').toLowerCase().includes(query)
+        );
+    }
+
+    const visibleAssignments = allAssignments.slice(0, slipsDisplayLimit);
+    const lbl = document.getElementById('slip-count-label');
+    if (lbl) {
+        lbl.textContent = `Showing ${visibleAssignments.length} of ${allAssignments.length} allocated slips`;
+    }
+
+    const showAllBtn = document.getElementById('show-all-slips-btn');
+    if (showAllBtn) {
+        showAllBtn.style.display = visibleAssignments.length < allAssignments.length ? 'inline-flex' : 'none';
+        showAllBtn.textContent = `Show All (${allAssignments.length})`;
+    }
+
     container.innerHTML = '';
-    const examTitle = currentExam ? currentExam.name : 'University Mid-Semester Examination 2026';
+    if (visibleAssignments.length === 0) {
+        container.innerHTML = '<div class="empty-state">No student slips match your current filter.</div>';
+        return;
+    }
+
     const examDate = currentExam ? (currentExam.exam_date || currentExam.examDate) : '2026-11-10';
     const session = currentExam ? currentExam.session : 'Morning (09:30 - 12:30)';
 
-    // Generate slip cards for first 30 students for fast rendering
-    const allAssignments = latestAllocationResult.allocations.flatMap(a => a.assignments).slice(0, 30);
-
-    allAssignments.forEach(asg => {
+    const frag = document.createDocumentFragment();
+    visibleAssignments.forEach(asg => {
         const slip = document.createElement('div');
         slip.className = 'slip-card';
 
-        const qrId = `qr-${asg.studentId}-${Date.now()}`;
+        let qrHtml = '';
+        try {
+            if (typeof qrcode !== 'undefined') {
+                const qr = qrcode(4, 'L');
+                qr.addData(`UNIALIGN-VERIFY:${asg.studentId}:${asg.erpId}:${asg.seatCode}:${examDate}`);
+                qr.make();
+                qrHtml = qr.createImgTag(3);
+            }
+        } catch (e) {}
+
         slip.innerHTML = `
             <div class="slip-header">
                 <div>
@@ -2136,7 +2198,7 @@ function renderReportsView() {
                     <div class="slip-row"><span class="slip-label">Hall / Room:</span> <span class="slip-value">${asg.roomName || asg.roomId}</span></div>
                 </div>
                 <div class="slip-qr-box">
-                    <div id="${qrId}" style="width:70px; height:70px;"></div>
+                    <div style="width:70px; height:70px;">${qrHtml}</div>
                     <span style="font-size:0.65rem; color:#6b7280; margin-top:0.25rem;">Scan to verify</span>
                 </div>
             </div>
@@ -2150,21 +2212,9 @@ function renderReportsView() {
             </div>
         `;
 
-        container.appendChild(slip);
-
-        // Generate QR code
-        setTimeout(() => {
-            try {
-                if (typeof qrcode !== 'undefined') {
-                    const qr = qrcode(4, 'L');
-                    qr.addData(`UNIALIGN-VERIFY:${asg.studentId}:${asg.erpId}:${asg.seatCode}:${examDate}`);
-                    qr.make();
-                    const qrEl = document.getElementById(qrId);
-                    if (qrEl) qrEl.innerHTML = qr.createImgTag(3);
-                }
-            } catch (e) {}
-        }, 10);
+        frag.appendChild(slip);
     });
+    container.appendChild(frag);
 }
 
 // PDF Exports
