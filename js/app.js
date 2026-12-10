@@ -9,11 +9,11 @@ import { parseFile, generateCourseMetadata, getStudentTemplateCSV, getRoomTempla
 // Configuration & State
 // ========================
 function getApiBaseUrl() {
-    // If running on port 5000, use relative /api (same-origin)
-    if (window.location.port === '5000') {
+    // Use same-origin /api on Render, Vercel, localhost:5000, or any production domain
+    if (window.location.protocol !== 'file:' && !['5500', '3000', '5173', '8080'].includes(window.location.port)) {
         return '/api';
     }
-    // If accessed through external/static host (e.g. 127.0.0.1:5500 Live Server, 3000, 5173, etc.)
+    // Only fall back to localhost:5000 when opened via file:// or a separate static dev server
     const hostname = window.location.hostname || 'localhost';
     const targetHost = (hostname === '127.0.0.1' || hostname === 'localhost') ? hostname : 'localhost';
     return `http://${targetHost}:5000/api`;
