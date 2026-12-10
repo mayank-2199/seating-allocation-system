@@ -488,6 +488,35 @@ function migrateExistingData() {
     if (!stuCount || stuCount.count < 3500) {
         seed3500StudentsCourseWise();
     }
+
+    // 6. Ensure initial seating allocation exists on fresh startup (e.g. Render ephemeral disk)
+    const allocCount = queryOne('SELECT COUNT(*) as count FROM allocations');
+    if (!allocCount || allocCount.count === 0) {
+        seedInitialAllocation();
+    }
+}
+
+function seedInitialAllocation() {
+    try {
+        const { runAllocationOptimization } = require('./allocatorEngine');
+        const rooms = getRooms({ isActive: true });
+        const students = getStudents({ isEligible: true });
+        if (rooms.length > 0 && students.length > 0) {
+            const result = runAllocationOptimization(students, rooms, { sortingPreference: 'course' });
+            if (result && result.validation && result.validation.isValid) {
+                const allAssignments = [];
+                for (const alloc of result.allocations) {
+                    for (const a of alloc.assignments) {
+                        allAssignments.push(a);
+                    }
+                }
+                saveExaminationAllocation('EXAM-2026-MID', result.totalPlaced, result.totalStudents, result.executionTimeMs, 'course', allAssignments);
+                console.log(`✅ Auto-generated initial seating allocation: ${result.totalPlaced}/${result.totalStudents} students placed.`);
+            }
+        }
+    } catch (err) {
+        console.warn('⚠️ Could not auto-generate initial allocation:', err.message);
+    }
 }
 
 function getPredefinedUsersData() {
@@ -647,6 +676,9 @@ function seedData() {
         INSERT OR IGNORE INTO examinations (id, code, name, exam_date, session, start_time, end_time, courses_included, status)
         VALUES (?, 'MID-SEM-2026', 'Spring 2026 Mid-Semester Examination', '2026-11-10', 'Morning', '09:30', '12:30', 'btech,bba,bcom,bca,bsc,mba,mca', 'Draft')
     `, [defaultExamId]);
+
+    // 7. Auto-generate initial allocation so scanner works immediately out of the box
+    seedInitialAllocation();
 
     console.log('✅ Seed complete: 4 buildings, 69 rooms, 7 courses, 3,500 students, default exam.');
 }
